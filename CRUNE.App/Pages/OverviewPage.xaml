@@ -3,10 +3,10 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     NavigationCacheMode="Required"
-    Background="{ThemeResource CanvasBrush}">
+    Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="32,26,32,32"
-              MaxWidth="1120"
+        <Grid Margin="32,24,32,32"
+              MaxWidth="1040"
               HorizontalAlignment="Stretch">
             <StackPanel Spacing="20">
                 <StackPanel Spacing="6">

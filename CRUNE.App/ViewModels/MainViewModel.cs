@@ -12,9 +12,11 @@ namespace CRUNE.App.ViewModels;
 public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly IniConfigurationStore _store;
+    private readonly UiSettingsStore _uiSettingsStore;
     private readonly InputRemappingService _input;
     private readonly SemaphoreSlim _enabledGate = new(1, 1);
     private BindConfig _config;
+    private UiTheme _theme;
     private string _status = "Ready";
     private string _keyboardSearch = "";
     private bool _capturingKey;
@@ -26,10 +28,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private double _fireDelay;
     private bool _enhancePointerPrecision;
 
-    public MainViewModel(InputRemappingService input, IniConfigurationStore? store = null)
+    public MainViewModel(InputRemappingService input, IniConfigurationStore? store = null, UiSettingsStore? uiSettingsStore = null)
     {
         _input = input;
         _store = store ?? new IniConfigurationStore();
+        _uiSettingsStore = uiSettingsStore ?? new UiSettingsStore();
+        _theme = _uiSettingsStore.Load();
         try
         {
             var result = _store.Load();
@@ -70,6 +74,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+    public event Action<UiTheme>? ThemePreferenceChanged;
     public ObservableCollection<MouseBindingViewModel> MouseBindings { get; }
     public ObservableCollection<KeyboardBindingViewModel> KeyboardBindings { get; }
     public ObservableCollection<ProfileSlotViewModel> ProfileSlots { get; }
@@ -81,6 +86,38 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public int ActiveProfileIndex => _config.ActiveProfileIndex;
     public string ActiveProfileName => _config.Current.Name;
     public string SettingsPath => _store.Path;
+    public UiTheme ThemePreference => _theme;
+    public IReadOnlyList<string> ThemeOptions { get; } = new[] { "System", "Light", "Dark" };
+    public string ThemeSettingsPath => _uiSettingsStore.Path;
+    public string ThemeSummary => _theme switch
+    {
+        UiTheme.Light => "Light appearance is active.",
+        UiTheme.Dark => "Dark appearance is active.",
+        _ => "Following the Windows app theme. Changes apply live."
+    };
+
+    /// <summary>0 = System, 1 = Light, 2 = Dark. Bound to the Appearance segmented picker.</summary>
+    public int ThemeIndex
+    {
+        get => (int)_theme;
+        set
+        {
+            var theme = value switch
+            {
+                1 => UiTheme.Light,
+                2 => UiTheme.Dark,
+                _ => UiTheme.System
+            };
+            if (_theme == theme) return;
+            _theme = theme;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ThemePreference));
+            OnPropertyChanged(nameof(ThemeSummary));
+            if (!_uiSettingsStore.TrySave(theme))
+                Status = "Theme applied for this session, but ui-settings.json could not be saved.";
+            ThemePreferenceChanged?.Invoke(theme);
+        }
+    }
 
     public string Status
     {

@@ -1,0 +1,118 @@
+<Page
+    x:Class="CRUNE.App.Pages.SpeedPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CRUNE.App.Controls"
+    NavigationCacheMode="Required"
+    Background="Transparent">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="32,24,32,32"
+              MaxWidth="1040"
+              HorizontalAlignment="Stretch">
+            <StackPanel Spacing="20">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Settings" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="Choose how CRUNE looks and tune Windows pointer and scroll behavior."
+                               Style="{StaticResource PageDescriptionStyle}" />
+                </StackPanel>
+
+                <!-- Appearance: theme preference is stored in ui-settings.json, never in profiles.ini. -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="14">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Appearance" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="Choose how CRUNE looks. System follows the Windows app theme and updates when it changes."
+                                       Style="{StaticResource CaptionTextStyle}" />
+                        </StackPanel>
+
+                        <Grid MaxWidth="440" HorizontalAlignment="Stretch">
+                            <controls:SegmentedControl x:Name="ThemeSelector"
+                                                       ItemsSource="{Binding ThemeOptions}"
+                                                       SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}"
+                                                       AutomationProperties.Name="Appearance theme" />
+                        </Grid>
+
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="{Binding ThemeSummary}"
+                                       Style="{StaticResource BodyTextStyle}"
+                                       FontWeight="SemiBold" />
+                            <TextBlock Text="Theme preference file:"
+                                       Style="{StaticResource CaptionTextStyle}"
+                                       FontSize="11" />
+                            <TextBlock Text="{Binding ThemeSettingsPath}"
+                                       Style="{StaticResource CaptionTextStyle}"
+                                       FontSize="11"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="Theme preference is stored separately from profiles.ini, so existing V7/V8 profiles are untouched."
+                                       Style="{StaticResource CaptionTextStyle}"
+                                       FontSize="11" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="18">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Pointer &amp; scrolling" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="These controls change Windows pointer settings globally, not only inside CRUNE."
+                                       Style="{StaticResource CaptionTextStyle}" />
+                        </StackPanel>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Pointer speed (1–20)" Style="{StaticResource FieldLabelStyle}" />
+                                <Slider Minimum="1" Maximum="20" StepFrequency="1"
+                                        Value="{Binding MouseSpeed, Mode=TwoWay}"
+                                        AutomationProperties.Name="Pointer speed" />
+                            </StackPanel>
+                            <Border Grid.Column="1" Style="{StaticResource ReadoutBadgeStyle}">
+                                <TextBlock Text="{Binding MouseSpeed, Mode=OneWay}" Style="{StaticResource ReadoutTextStyle}" />
+                            </Border>
+                        </Grid>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Scroll lines per notch (1–10)" Style="{StaticResource FieldLabelStyle}" />
+                                <Slider Minimum="1" Maximum="10" StepFrequency="1"
+                                        Value="{Binding ScrollSpeed, Mode=TwoWay}"
+                                        AutomationProperties.Name="Scroll lines per notch" />
+                            </StackPanel>
+                            <Border Grid.Column="1" Style="{StaticResource ReadoutBadgeStyle}">
+                                <TextBlock Text="{Binding ScrollSpeed, Mode=OneWay}" Style="{StaticResource ReadoutTextStyle}" />
+                            </Border>
+                        </Grid>
+
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Enhance pointer precision" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBlock Text="Windows mouse acceleration" Style="{StaticResource CaptionTextStyle}" FontSize="11" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1"
+                                          IsOn="{Binding EnhancePointerPrecision, Mode=TwoWay}"
+                                          AutomationProperties.Name="Enhance pointer precision" />
+                        </Grid>
+
+                        <Button Content="Reset pointer and scroll"
+                                Style="{StaticResource QuietButtonStyle}"
+                                HorizontalAlignment="Left"
+                                Click="Reset_Click" />
+                        <TextBlock Text="Reset uses standard values: pointer speed 10, three scroll lines, acceleration off. Windows stores these settings globally."
+                                   Style="{StaticResource CaptionTextStyle}" FontSize="11" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>

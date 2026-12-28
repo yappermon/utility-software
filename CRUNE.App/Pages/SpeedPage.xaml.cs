@@ -1,3 +1,4 @@
+using CRUNE.App.Services;
 using CRUNE.App.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -9,7 +10,20 @@ public sealed partial class SpeedPage : Page
 {
     private MainViewModel? _viewModel;
 
-    public SpeedPage() => InitializeComponent();
+    public SpeedPage()
+    {
+        CrashDiagnostic.Stage("Settings/SpeedPage constructor entry");
+        try
+        {
+            InitializeComponent();
+            CrashDiagnostic.Stage("Settings/SpeedPage InitializeComponent completed");
+        }
+        catch (Exception ex)
+        {
+            CrashDiagnostic.Stage("Settings/SpeedPage InitializeComponent failed", ex);
+            throw;
+        }
+    }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
