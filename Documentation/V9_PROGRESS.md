@@ -318,31 +318,37 @@ Git state at diagnostic checkpoint:
 
 ### Confirmed NavSelectedBrush fix and runtime check — 2026-12-28
 
-**Status: M3 remains blocked; no stable release is verified.**
+**Status: M3 blocked; V9 M2 fallback verified as stable candidate.**
 
-Exact resource fix:
+Exact M3 resource fix:
 - Project-wide inspection found `NavSelectedBrush` and `NavSelectedBorderBrush` referenced by the `NavItemStyle` Checked visual state in `CRUNE.App/Themes/Theme.xaml`, with no definitions under another name or scope.
 - `CRUNE.App/App.xaml` merges `Themes/Theme.xaml` after `XamlControlsResources`; merge order was already correct.
-- Added `NavSelectedBrush` and `NavSelectedBorderBrush` to the Default (Dark), Light, and HighContrast theme dictionaries. Dark and Light entries retain the V9 blue gradient/accent palette; HighContrast uses a high-contrast solid selection.
-- No navigation template or interaction was removed or replaced.
+- Added both keys to the Default (Dark), Light, and HighContrast theme dictionaries. Dark and Light use the V9 blue gradient/accent palette; HighContrast uses a high-contrast solid selection. No navigation template or interaction was replaced or removed.
 
-Build/test results after the resource fix:
+M3 build/test results:
 - Debug build: passed, 0 warnings, 0 errors.
 - Release build: passed, 0 warnings, 0 errors.
 - Tests: 27 passed, 0 failed, 0 skipped.
 
-Runtime verification:
-- One Debug process was launched. Startup completed through initial Overview navigation; the confirmed missing-`NavSelectedBrush` startup exception did not recur.
-- UI Automation attempted to navigate to Settings. `SpeedPage.InitializeComponent` then failed with `Microsoft.UI.Xaml.Markup.XamlParseException`, message `XAML parsing failed.`, HRESULT `0x802B000A`. The preserved stack ends in `CRUNE.App.Pages.SpeedPage.InitializeComponent` / `SpeedPage..ctor`.
-- The archived log is `C:\Users\DELL\AppData\Local\CRUNE\diagnostic-archives\crune-diagnostic-Debug-20261228-165802.log`.
-- The pre-run log is preserved at `C:\Users\DELL\AppData\Local\CRUNE\diagnostic-archives\crune-diagnostic-before-Debug-20261228-165802.log`.
-- No new dump was created by this UI Automation run. Existing dumps, including `CRUNE.exe.26332.dmp`, were preserved.
-- No Release launch was made after the Debug Settings failure. Navigation to all five pages and Light/Dark runtime verification are therefore incomplete.
-- The UI preference was restored to its pre-test `System` value. No profile contents were changed.
-- Temporary diagnostics remain in source because runtime verification has not succeeded.
+M3 runtime result:
+- One Debug launch completed startup and initial Overview navigation; the original missing-`NavSelectedBrush` exception did not recur.
+- Settings navigation then failed constructing `SpeedPage`: `Microsoft.UI.Xaml.Markup.XamlParseException`, message `XAML parsing failed.`, HRESULT `0x802B000A`; the captured stack ends at `SpeedPage.InitializeComponent` / `SpeedPage..ctor`.
+- Log: `C:\Users\DELL\AppData\Local\CRUNE\diagnostic-archives\crune-diagnostic-Debug-20261228-165802.log`.
+- Previous exception log preserved at `C:\Users\DELL\AppData\Local\CRUNE\diagnostic-archives\crune-diagnostic-before-Debug-20261228-165802.log`.
+- No dump was created during the Settings attempt. Existing dumps, including `CRUNE.exe.26332.dmp`, remain preserved.
+- No M3 Release launch was performed after the Settings failure. All-page M3 navigation and Light/Dark runtime switching remain unverified. Temporary M3 diagnostic instrumentation remains present.
+- The pre-test UI preference `System` was restored; profiles were not intentionally changed.
 
-Branch/release status:
-- Current branch at start: `v9-ui-redesign`; starting HEAD: `a0ec17bcb9233842992ea92d08910f0401e2e352`.
-- `v9-stable` is not approved/verified by this run. Do not describe the current M3 working tree as stable.
-- A stable fallback requires separately verified evidence from the candidate source; build success alone is insufficient.
-- The current `v9-m3-wip-backup` branch/remote status must be recorded after Git preservation work.
+Verified fallback candidate:
+- Source commit: `a0ec17bcb9233842992ea92d08910f0401e2e352` (`V9 Milestone 2: Implement main application shell and navigation`). It contains the earlier single-scope `NavSelectedBrush` resource and predates the failing M3 Settings/theme additions.
+- Isolated candidate Debug build: passed, 0 warnings/errors. Its one runtime attempt reached Overview, Mouse, and Keyboard without an app exception. The automation stopped at Keyboard because the test incorrectly expected an action ComboBox when the profile had no keyboard bindings; this was a test assertion, not an app crash.
+- Isolated candidate Release build: passed, 0 warnings/errors. Tests: 12 passed, 0 failed, 0 skipped.
+- One Release runtime attempt verified Overview, Mouse, Keyboard, Profiles, and Settings navigation. UI Automation found five Mouse action ComboBoxes and the Keyboard “Add key binding” control. No new dump was created.
+- Runtime transcripts: `C:\Users\DELL\AppData\Local\CRUNE\diagnostic-archives\v9-m2-Debug-runtime-20261228-170205.txt` and `C:\Users\DELL\AppData\Local\CRUNE\diagnostic-archives\v9-m2-Release-runtime-20261228-170234.txt`.
+- The candidate does not include M3 Light/Dark theme selection, BindingSelector, SegmentedControl, Camera Flick relocation, or M3 macro spacing. Mouse/keyboard interactions beyond page/control availability were not changed or exercised in this check.
+
+Branches and upload:
+- Starting branch: `v9-ui-redesign`; starting HEAD: `a0ec17bcb9233842992ea92d08910f0401e2e352`.
+- M3 WIP checkpoint commit: `a37ffc5f39bcf9b04d565933177722c30944ccad`; it preserves the M3 work, diagnostic instrumentation, exact resource fix, and this blocker evidence.
+- `v9-m3-wip-backup` is the M3 WIP branch; `v9-stable` is based on the verified M2 source commit. GitHub push and remote ref verification status must be updated after those operations.
+- No claim is made that M3 is complete or that its Settings page is stable.
