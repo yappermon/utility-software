@@ -42,7 +42,10 @@ namespace MouseBind
         VolDown = 25,
         Mute = 26,
         Calculator = 27,
-        Browser = 28
+        Browser = 28,
+        CameraFlick = 29,
+        CameraFlickLeft = 30,
+        CameraFlickRight = 31
     }
 
     public enum MouseButtonId { Left, Right, Middle, XButton1, XButton2 }
@@ -96,11 +99,15 @@ namespace MouseBind
             new ActionInfo(BindAction.VolDown, "Volume Down", "Media", "VOL-", "Decrease system volume"),
             new ActionInfo(BindAction.Mute, "Mute Audio", "Media", "MUTE", "Toggle audio mute"),
             new ActionInfo(BindAction.Calculator, "Calculator", "Media", "APP", "Open Windows Calculator"),
-            new ActionInfo(BindAction.Browser, "Web Browser", "Media", "APP", "Open default browser")
+            new ActionInfo(BindAction.Browser, "Web Browser", "Media", "APP", "Open default browser"),
+            new ActionInfo(BindAction.CameraFlickLeft, "Camera Flick Left", "Macros", "← FLICK", "Turn left by the configured angle"),
+            new ActionInfo(BindAction.CameraFlickRight, "Camera Flick Right", "Macros", "FLICK →", "Turn right by the configured angle")
         };
+        private static readonly ActionInfo LegacyCameraFlick = new ActionInfo(BindAction.CameraFlick, "Camera Flick (legacy default)", "Macros", "FLICK", "Uses the saved default direction");
 
         public static ActionInfo Get(BindAction act)
         {
+            if (act == BindAction.CameraFlick) return LegacyCameraFlick;
             for (int i = 0; i < All.Length; i++) if (All[i].Action == act) return All[i];
             return All[0];
         }
@@ -109,6 +116,7 @@ namespace MouseBind
     internal static class NativeMethods
     {
         public const int WH_MOUSE_LL = 14;
+        public const int WH_KEYBOARD_LL = 13;
         public const int WM_MOUSEMOVE = 0x0200;
         public const int WM_LBUTTONDOWN = 0x0201;
         public const int WM_LBUTTONUP = 0x0202;
@@ -121,12 +129,19 @@ namespace MouseBind
         public const int WM_XBUTTONUP = 0x020C;
         public const int WM_MOUSEHWHEEL = 0x020E;
         public const int WM_HOTKEY = 0x0312;
+        public const int WM_KEYDOWN = 0x0100;
+        public const int WM_KEYUP = 0x0101;
+        public const int WM_SYSKEYDOWN = 0x0104;
+        public const int WM_SYSKEYUP = 0x0105;
 
+        public const uint MOD_NOREPEAT = 0x4000;
+        public const int ERROR_INVALID_HOOK_HANDLE = 1404;
         public const int XBUTTON1 = 0x0001;
         public const int XBUTTON2 = 0x0002;
         public const int INPUT_MOUSE = 0;
         public const int INPUT_KEYBOARD = 1;
 
+        public const uint MOUSEEVENTF_MOVE = 0x0001;
         public const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
         public const uint MOUSEEVENTF_LEFTUP = 0x0004;
         public const uint MOUSEEVENTF_RIGHTDOWN = 0x0008;
@@ -137,6 +152,7 @@ namespace MouseBind
         public const uint MOUSEEVENTF_XUP = 0x0100;
 
         public const uint KEYEVENTF_KEYUP = 0x0002;
+        public const uint LLKHF_INJECTED = 0x00000010;
         public const ushort VK_CONTROL = 0x11;
         public const ushort VK_MENU = 0x12;
         public const ushort VK_LWIN = 0x5B;
@@ -172,26 +188,34 @@ namespace MouseBind
         public const uint SPIF_SENDCHANGE = 0x02;
 
         public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+        public const int DWMWA_BORDER_COLOR = 34;
+        public const int DWMWA_CAPTION_COLOR = 35;
+        public const int DWMWA_TEXT_COLOR = 36;
+        public const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
         public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
 
         public static readonly UIntPtr MAGIC_EXTRA_INFO = new UIntPtr(0x4D42494EU);
 
         public delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
+        public delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
 
         [StructLayout(LayoutKind.Sequential)] public struct POINT { public int x; public int y; }
         [StructLayout(LayoutKind.Sequential)] public struct MSLLHOOKSTRUCT { public POINT pt; public uint mouseData; public uint flags; public uint time; public UIntPtr dwExtraInfo; }
+        [StructLayout(LayoutKind.Sequential)] public struct KBDLLHOOKSTRUCT { public uint vkCode; public uint scanCode; public uint flags; public uint time; public UIntPtr dwExtraInfo; }
         [StructLayout(LayoutKind.Sequential)] public struct INPUT { public int type; public InputUnion U; }
         [StructLayout(LayoutKind.Explicit)] public struct InputUnion { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; }
         [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx; public int dy; public uint mouseData; public uint dwFlags; public uint time; public UIntPtr dwExtraInfo; }
         [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public UIntPtr dwExtraInfo; }
 
+        [DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern int RegisterWindowMessage(string lpString);
+        [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)] public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+        [DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern bool PostMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
         [DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint period);
         [DllImport("winmm.dll")] public static extern uint timeEndPeriod(uint period);
-        [DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern int RegisterWindowMessage(string lpString);
-        [DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern bool PostMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
         public static readonly IntPtr HWND_BROADCAST = new IntPtr(0xffff);
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
         [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)] public static extern IntPtr SetWindowsHookEx(int idHook, LowLevelMouseProc lpfn, IntPtr hMod, uint dwThreadId);
+        [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true, EntryPoint = "SetWindowsHookEx")] public static extern IntPtr SetWindowsHookExKeyboard(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
         [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool UnhookWindowsHookEx(IntPtr hhk);
         [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)] public static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
         [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)] public static extern IntPtr GetModuleHandle(string lpModuleName);
@@ -209,44 +233,66 @@ namespace MouseBind
             {
                 int dark = 1; DwmSetWindowAttribute(handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, Marshal.SizeOf(typeof(int)));
                 int round = 2; DwmSetWindowAttribute(handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, Marshal.SizeOf(typeof(int)));
+                int caption = ColorTranslator.ToWin32(Color.FromArgb(46, 49, 55));
+                int border = ColorTranslator.ToWin32(Color.FromArgb(95, 102, 111));
+                int text = ColorTranslator.ToWin32(Color.FromArgb(232, 233, 235));
+                int backdrop = 2;
+                DwmSetWindowAttribute(handle, DWMWA_CAPTION_COLOR, ref caption, Marshal.SizeOf(typeof(int)));
+                DwmSetWindowAttribute(handle, DWMWA_BORDER_COLOR, ref border, Marshal.SizeOf(typeof(int)));
+                DwmSetWindowAttribute(handle, DWMWA_TEXT_COLOR, ref text, Marshal.SizeOf(typeof(int)));
+                DwmSetWindowAttribute(handle, DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, Marshal.SizeOf(typeof(int)));
             }
             catch { }
         }
 
-        public static void SendMouseClick(uint downFlag, uint upFlag, uint mouseData)
+        public static bool SendMouseClick(uint downFlag, uint upFlag, uint mouseData)
         {
             INPUT[] inputs = new INPUT[2];
             inputs[0].type = INPUT_MOUSE; inputs[0].U.mi.dwFlags = downFlag; inputs[0].U.mi.mouseData = mouseData; inputs[0].U.mi.dwExtraInfo = MAGIC_EXTRA_INFO;
             inputs[1].type = INPUT_MOUSE; inputs[1].U.mi.dwFlags = upFlag; inputs[1].U.mi.mouseData = mouseData; inputs[1].U.mi.dwExtraInfo = MAGIC_EXTRA_INFO;
-            SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT)));
+            return SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT))) == 2;
         }
 
-        public static void SendMultiLeftClick(int count, int delayMs)
+        public static bool SendCameraFlick(bool right, int angleDegrees, int mouseCountsPer360)
+        {
+            int angle = Math.Max(30, Math.Min(360, ((angleDegrees + 15) / 30) * 30));
+            int counts = Math.Max(1, Math.Min(10000, mouseCountsPer360));
+            int distance = Math.Max(1, (int)((long)counts * angle / 360));
+            INPUT[] inputs = new INPUT[1];
+            inputs[0].type = INPUT_MOUSE;
+            inputs[0].U.mi.dx = right ? distance : -distance;
+            inputs[0].U.mi.dwFlags = MOUSEEVENTF_MOVE;
+            inputs[0].U.mi.dwExtraInfo = MAGIC_EXTRA_INFO;
+            return SendInput(1, inputs, Marshal.SizeOf(typeof(INPUT))) == 1;
+        }
+
+        public static bool SendMultiLeftClick(int count, int delayMs)
         {
             int safe = Math.Max(1, Math.Min(250, delayMs));
             for (int i = 0; i < count; i++)
             {
-                SendMouseClick(MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, 0);
+                if (!SendMouseClick(MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, 0)) return false;
                 if (i < count - 1) Thread.Sleep(safe);
             }
+            return true;
         }
 
-        public static void SendKeyCombo(ushort modifier, ushort keyVk)
+        public static bool SendKeyCombo(ushort modifier, ushort keyVk)
         {
             INPUT[] inputs = new INPUT[4];
             inputs[0].type = INPUT_KEYBOARD; inputs[0].U.ki.wVk = modifier; inputs[0].U.ki.dwExtraInfo = MAGIC_EXTRA_INFO;
             inputs[1].type = INPUT_KEYBOARD; inputs[1].U.ki.wVk = keyVk; inputs[1].U.ki.dwExtraInfo = MAGIC_EXTRA_INFO;
             inputs[2].type = INPUT_KEYBOARD; inputs[2].U.ki.wVk = keyVk; inputs[2].U.ki.dwFlags = KEYEVENTF_KEYUP; inputs[2].U.ki.dwExtraInfo = MAGIC_EXTRA_INFO;
             inputs[3].type = INPUT_KEYBOARD; inputs[3].U.ki.wVk = modifier; inputs[3].U.ki.dwFlags = KEYEVENTF_KEYUP; inputs[3].U.ki.dwExtraInfo = MAGIC_EXTRA_INFO;
-            SendInput(4, inputs, Marshal.SizeOf(typeof(INPUT)));
+            return SendInput(4, inputs, Marshal.SizeOf(typeof(INPUT))) == 4;
         }
 
-        public static void SendSingleKey(ushort keyVk)
+        public static bool SendSingleKey(ushort keyVk)
         {
             INPUT[] inputs = new INPUT[2];
             inputs[0].type = INPUT_KEYBOARD; inputs[0].U.ki.wVk = keyVk; inputs[0].U.ki.dwExtraInfo = MAGIC_EXTRA_INFO;
             inputs[1].type = INPUT_KEYBOARD; inputs[1].U.ki.wVk = keyVk; inputs[1].U.ki.dwFlags = KEYEVENTF_KEYUP; inputs[1].U.ki.dwExtraInfo = MAGIC_EXTRA_INFO;
-            SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT)));
+            return SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT))) == 2;
         }
 
         public static int GetMouseSpeed() { int s = 10; SystemParametersInfo(SPI_GETMOUSESPEED, 0, ref s, 0); return Math.Max(1, Math.Min(20, s)); }
@@ -261,6 +307,7 @@ namespace MouseBind
     {
         public string Name;
         public Dictionary<MouseButtonId, BindAction> Bindings = new Dictionary<MouseButtonId, BindAction>();
+        public Dictionary<int, BindAction> KeyboardBindings = new Dictionary<int, BindAction>();
         public int ClickDelayMs = 15;
         public int FireDelayMs = 16;
 
@@ -279,6 +326,9 @@ namespace MouseBind
     {
         public bool Enabled = true;
         public int ActiveProfileIndex = 0;
+        public int FlickAngleDegrees = 180;
+        public bool FlickRight = true;
+        public int FlickMouseCountsPer360 = 1200;
         public MouseProfile[] Profiles = new MouseProfile[4];
 
         public BindConfig()
@@ -323,6 +373,9 @@ namespace MouseBind
                     {
                         if (key == "Enabled") { bool b; if (bool.TryParse(val, out b)) cfg.Enabled = b; }
                         else if (key == "ActiveProfileIndex") { int i; if (int.TryParse(val, out i)) cfg.ActiveProfileIndex = Math.Max(0, Math.Min(3, i)); }
+                        else if (key == "FlickAngleDegrees") { int i; if (int.TryParse(val, out i)) cfg.FlickAngleDegrees = Math.Max(30, Math.Min(360, ((i + 15) / 30) * 30)); }
+                        else if (key == "FlickRight") { bool b; if (bool.TryParse(val, out b)) cfg.FlickRight = b; }
+                        else if (key == "FlickMouseCountsPer360") { int i; if (int.TryParse(val, out i)) cfg.FlickMouseCountsPer360 = Math.Max(1, Math.Min(10000, i)); }
                     }
                     else
                     {
@@ -330,7 +383,22 @@ namespace MouseBind
                         if (key == "Name") p.Name = val;
                         else if (key == "ClickDelayMs") { int d; if (int.TryParse(val, out d)) p.ClickDelayMs = Math.Max(1, Math.Min(200, d)); }
                         else if (key == "FireDelayMs") { int d; if (int.TryParse(val, out d)) p.FireDelayMs = Math.Max(1, Math.Min(200, d)); }
-                        else { try { p.Bindings[(MouseButtonId)Enum.Parse(typeof(MouseButtonId), key, true)] = (BindAction)Enum.Parse(typeof(BindAction), val, true); } catch { } }
+                        else if (key.StartsWith("Keyboard_", StringComparison.OrdinalIgnoreCase))
+                        {
+                            int vk;
+                            BindAction action;
+                            if (int.TryParse(key.Substring(9), out vk) && vk >= 0 && vk <= 255 &&
+                                Enum.TryParse<BindAction>(val, true, out action))
+                                p.KeyboardBindings[vk] = action;
+                        }
+                        else
+                        {
+                            MouseButtonId button;
+                            BindAction action;
+                            if (Enum.TryParse<MouseButtonId>(key, true, out button) &&
+                                Enum.TryParse<BindAction>(val, true, out action))
+                                p.Bindings[button] = action;
+                        }
                     }
                 }
             }
@@ -347,6 +415,9 @@ namespace MouseBind
             lines.Add("# CRUNE Profiles");
             lines.Add("Enabled=" + Enabled);
             lines.Add("ActiveProfileIndex=" + ActiveProfileIndex);
+            lines.Add("FlickAngleDegrees=" + FlickAngleDegrees);
+            lines.Add("FlickRight=" + FlickRight);
+            lines.Add("FlickMouseCountsPer360=" + FlickMouseCountsPer360);
             for (int i = 0; i < 4; i++)
             {
                 MouseProfile p = Profiles[i];
@@ -355,6 +426,7 @@ namespace MouseBind
                 lines.Add("ClickDelayMs=" + p.ClickDelayMs);
                 lines.Add("FireDelayMs=" + p.FireDelayMs);
                 foreach (KeyValuePair<MouseButtonId, BindAction> kv in p.Bindings) lines.Add(kv.Key.ToString() + "=" + kv.Value.ToString());
+                foreach (KeyValuePair<int, BindAction> kv in p.KeyboardBindings) lines.Add("Keyboard_" + kv.Key + "=" + kv.Value.ToString());
             }
             File.WriteAllLines(path, lines.ToArray(), new UTF8Encoding(false));
         }
@@ -362,17 +434,17 @@ namespace MouseBind
 
     internal static class Theme
     {
-        public static readonly Color PitchBlack = Color.FromArgb(5, 5, 7);
-        public static readonly Color Obsidian = Color.FromArgb(13, 13, 16);
-        public static readonly Color CardTop = Color.FromArgb(20, 20, 24);
-        public static readonly Color CardBottom = Color.FromArgb(12, 12, 15);
-        public static readonly Color CardBorder = Color.FromArgb(46, 42, 34);
-        public static readonly Color ControlBg = Color.FromArgb(25, 25, 29);
-        public static readonly Color Gold = Color.FromArgb(212, 175, 55);
-        public static readonly Color GoldLight = Color.FromArgb(245, 215, 122);
-        public static readonly Color GoldDim = Color.FromArgb(105, 86, 32);
-        public static readonly Color White = Color.FromArgb(250, 250, 250);
-        public static readonly Color Muted = Color.FromArgb(148, 148, 158);
+        public static readonly Color PitchBlack = Color.FromArgb(14, 16, 18);
+        public static readonly Color Obsidian = Color.FromArgb(27, 30, 33);
+        public static readonly Color CardTop = Color.FromArgb(226, 39, 43, 46);
+        public static readonly Color CardBottom = Color.FromArgb(218, 28, 31, 34);
+        public static readonly Color CardBorder = Color.FromArgb(88, 134, 146, 143);
+        public static readonly Color ControlBg = Color.FromArgb(44, 48, 51);
+        public static readonly Color Gold = Color.FromArgb(255, 145, 48);
+        public static readonly Color GoldLight = Color.FromArgb(190, 244, 128);
+        public static readonly Color GoldDim = Color.FromArgb(76, 62, 45);
+        public static readonly Color White = Color.FromArgb(240, 243, 241);
+        public static readonly Color Muted = Color.FromArgb(157, 166, 163);
         public static readonly Color Danger = Color.FromArgb(224, 72, 72);
 
         private static TextureBrush _grainBrush;
@@ -391,7 +463,10 @@ namespace MouseBind
                         {
                             int weave = ((x + y) % 4 == 0) ? 4 : 0;
                             int noise = rng.Next(0, 6);
-                            bmp.SetPixel(x, y, Color.FromArgb(weave + noise, 255, 242, 200));
+                            bool mintThread = ((x + y) % 7 == 0);
+                            bmp.SetPixel(x, y, mintThread
+                                ? Color.FromArgb(weave + noise, 190, 244, 128)
+                                : Color.FromArgb(weave + noise, 255, 145, 48));
                         }
                     }
                     _grainBrush = new TextureBrush(bmp);
@@ -419,14 +494,15 @@ namespace MouseBind
     // Pre-cached textured background panel for instant 60 FPS blits
     public class TexturedPanel : Panel
     {
-        public Color TopColor = Theme.PitchBlack;
-        public Color BottomColor = Theme.Obsidian;
-        public bool AmbientGoldGlow = true;
+        public Color TopColor = Color.FromArgb(230, 48, 52, 59);
+        public Color BottomColor = Color.FromArgb(222, 34, 38, 44);
+        public bool AmbientAccentGlow = true;
         private Bitmap _cache;
 
         public TexturedPanel()
         {
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
         }
 
         private void EnsureCache()
@@ -437,10 +513,11 @@ namespace MouseBind
             _cache = new Bitmap(Width, Height);
             using (Graphics g = Graphics.FromImage(_cache))
             {
+                g.Clear(Color.Transparent);
                 Rectangle r = new Rectangle(0, 0, Width, Height);
                 using (LinearGradientBrush bg = new LinearGradientBrush(r, TopColor, BottomColor, 140f))
                     g.FillRectangle(bg, r);
-                if (AmbientGoldGlow)
+                if (AmbientAccentGlow)
                 {
                     using (GraphicsPath gp = new GraphicsPath())
                     {
@@ -449,6 +526,16 @@ namespace MouseBind
                         {
                             pgb.CenterColor = Color.FromArgb(24, Theme.Gold);
                             pgb.SurroundColors = new Color[] { Color.FromArgb(0, Theme.Gold) };
+                            g.FillPath(pgb, gp);
+                        }
+                    }
+                    using (GraphicsPath gp = new GraphicsPath())
+                    {
+                        gp.AddEllipse(-300, Height - 300, 520, 420);
+                        using (PathGradientBrush pgb = new PathGradientBrush(gp))
+                        {
+                            pgb.CenterColor = Color.FromArgb(13, Theme.GoldLight);
+                            pgb.SurroundColors = new Color[] { Color.FromArgb(0, Theme.GoldLight) };
                             g.FillPath(pgb, gp);
                         }
                     }
@@ -479,7 +566,7 @@ namespace MouseBind
 
     public class ObsidianCard : Panel
     {
-        public int CornerRadius = 14;
+        public int CornerRadius = 18;
         private Bitmap _cache;
 
         public ObsidianCard()
@@ -496,6 +583,7 @@ namespace MouseBind
             _cache = new Bitmap(Width, Height);
             using (Graphics g = Graphics.FromImage(_cache))
             {
+                g.Clear(Color.Transparent);
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
                 using (GraphicsPath path = Theme.RoundedRect(r, CornerRadius))
@@ -700,7 +788,7 @@ namespace MouseBind
             e.Graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
 
-            using (GraphicsPath path = Theme.RoundedRect(r, 10))
+            using (GraphicsPath path = Theme.RoundedRect(r, 14))
             {
                 if (IsAccent)
                 {
@@ -737,9 +825,12 @@ namespace MouseBind
         }
     }
 
-    // Sleek selector pill that opens our custom ActionPickerForm
+    // Sleek selector pill that opens the in-window action picker.
     public class ActionPill : Control
     {
+        private static readonly Font TagFont = new Font("Segoe UI", 7.5f, FontStyle.Bold);
+        private static readonly Font TitleFont = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        private static readonly Font ChevronFont = new Font("Segoe UI", 13f, FontStyle.Bold);
         public BindAction SelectedAction = BindAction.Default;
         private bool _hover = false;
         private float _hoverAmt = 0f;
@@ -773,7 +864,7 @@ namespace MouseBind
             bool isCustom = (SelectedAction != BindAction.Default);
 
             Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
-            using (GraphicsPath path = Theme.RoundedRect(r, 10))
+            using (GraphicsPath path = Theme.RoundedRect(r, 14))
             {
                 using (SolidBrush bg = new SolidBrush(Theme.ControlBg)) e.Graphics.FillPath(bg, path);
                 if (_hoverAmt > 0.01f)
@@ -783,93 +874,259 @@ namespace MouseBind
                 using (Pen border = new Pen(bc, 1f)) e.Graphics.DrawPath(border, path);
             }
 
-            // Gold/matte badge tag on the left
+            // Accent badge tag on the left
             Rectangle badge = new Rectangle(8, 8, 62, Height - 16);
             using (GraphicsPath bp = Theme.RoundedRect(badge, 6))
             using (SolidBrush bb = new SolidBrush(isCustom ? Theme.Gold : Color.FromArgb(42, 42, 48)))
                 e.Graphics.FillPath(bb, bp);
-            TextRenderer.DrawText(e.Graphics, info.Tag, new Font("Segoe UI", 7.5f, FontStyle.Bold), badge,
+            TextRenderer.DrawText(e.Graphics, info.Tag, TagFont, badge,
                 isCustom ? Theme.PitchBlack : Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
 
             // Title text
             Rectangle tr = new Rectangle(80, 0, Width - 110, Height);
-            TextRenderer.DrawText(e.Graphics, info.Title, new Font("Segoe UI", 9.5f, FontStyle.Bold), tr,
+            TextRenderer.DrawText(e.Graphics, info.Title, TitleFont, tr,
                 isCustom ? Theme.White : Theme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
 
             // Subtle chevron
             Rectangle cr = new Rectangle(Width - 30, 0, 22, Height);
-            TextRenderer.DrawText(e.Graphics, "›", new Font("Segoe UI", 13f, FontStyle.Bold), cr,
+            TextRenderer.DrawText(e.Graphics, "›", ChevronFont, cr,
                 Theme.Gold, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
     }
 
-    // Custom high-end Obsidian Gold Action Picker modal
-    public class ActionPickerForm : Form
+    public class RoundedSearchField : Panel
     {
+        public readonly TextBox Input;
+
+        public RoundedSearchField()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+            Height = 40;
+            Input = new TextBox();
+            Input.BorderStyle = BorderStyle.None;
+            Input.BackColor = Theme.ControlBg;
+            Input.ForeColor = Theme.White;
+            Input.Font = new Font("Segoe UI", 10f);
+            Input.Location = new Point(40, 11);
+            Input.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            Controls.Add(Input);
+            ResizeInput();
+        }
+
+        private void ResizeInput()
+        {
+            if (Input != null) Input.Width = Math.Max(24, Width - 54);
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            ResizeInput();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle bounds = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (GraphicsPath path = Theme.RoundedRect(bounds, 12))
+            using (SolidBrush fill = new SolidBrush(Theme.ControlBg))
+            using (Pen border = new Pen(Color.FromArgb(92, Theme.GoldDim), 1f))
+            using (Pen icon = new Pen(Theme.Muted, 1.6f))
+            {
+                e.Graphics.FillPath(fill, path);
+                e.Graphics.DrawPath(border, path);
+                e.Graphics.DrawEllipse(icon, 15, 12, 10, 10);
+                e.Graphics.DrawLine(icon, 23, 21, 28, 26);
+            }
+        }
+    }
+
+    public class HamburgerButton : Control
+    {
+        private bool _hover;
+        private float _hoverAmount;
+        public bool Expanded;
+
+        public HamburgerButton()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+            Size = new Size(40, 40);
+            Cursor = Cursors.Hand;
+            AccessibleName = "Toggle dashboard navigation";
+        }
+
+        public bool TickAnimation(float dt)
+        {
+            float target = _hover ? 1f : 0f;
+            float difference = target - _hoverAmount;
+            if (Math.Abs(difference) < 0.01f) { _hoverAmount = target; return false; }
+            _hoverAmount += difference * (1f - (float)Math.Exp(-18f * dt));
+            Invalidate();
+            return true;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _hover = true; base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _hover = false; base.OnMouseLeave(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle bounds = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (GraphicsPath path = Theme.RoundedRect(bounds, 12))
+            using (SolidBrush fill = new SolidBrush(Color.FromArgb(Expanded ? 48 : 30, Theme.Gold)))
+            using (Pen border = new Pen(Color.FromArgb(48 + (int)(70 * _hoverAmount), Theme.GoldDim), 1f))
+            using (Pen lines = new Pen(_hoverAmount > 0.45f ? Theme.GoldLight : Theme.White, 2f))
+            {
+                lines.StartCap = LineCap.Round;
+                lines.EndCap = LineCap.Round;
+                e.Graphics.FillPath(fill, path);
+                e.Graphics.DrawPath(border, path);
+                if (Expanded)
+                {
+                    e.Graphics.DrawLine(lines, 13, 13, 27, 27);
+                    e.Graphics.DrawLine(lines, 27, 13, 13, 27);
+                }
+                else
+                {
+                    e.Graphics.DrawLine(lines, 12, 13, 28, 13);
+                    e.Graphics.DrawLine(lines, 12, 20, 28, 20);
+                    e.Graphics.DrawLine(lines, 12, 27, 28, 27);
+                }
+            }
+        }
+    }
+
+    public class ActionChoiceCard : Control
+    {
+        private static readonly Font TagFont = new Font("Segoe UI", 7.2f, FontStyle.Bold);
+        private static readonly Font TitleFont = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        private static readonly Font DescriptionFont = new Font("Segoe UI", 7.5f);
+        private readonly ActionInfo _info;
+        private readonly bool _selected;
+        private bool _hover;
+        private float _hoverAmount;
+
+        public ActionChoiceCard(ActionInfo info, bool selected)
+        {
+            _info = info;
+            _selected = selected;
+            Size = new Size(350, 62);
+            Margin = new Padding(4);
+            Cursor = Cursors.Hand;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+            AccessibleName = info.Title;
+            AccessibleDescription = info.Desc;
+        }
+
+        public bool TickAnimation(float dt)
+        {
+            float target = _hover ? 1f : 0f;
+            float difference = target - _hoverAmount;
+            if (Math.Abs(difference) < 0.01f) { _hoverAmount = target; return false; }
+            _hoverAmount += difference * (1f - (float)Math.Exp(-18f * dt));
+            Invalidate();
+            return true;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _hover = true; base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _hover = false; base.OnMouseLeave(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            e.Graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            Rectangle bounds = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (GraphicsPath path = Theme.RoundedRect(bounds, 14))
+            using (SolidBrush fill = new SolidBrush(Color.FromArgb(205, Theme.CardTop)))
+            using (SolidBrush hoverFill = new SolidBrush(Color.FromArgb((int)(30 * _hoverAmount), Theme.Gold)))
+            using (Pen border = new Pen(_selected ? Theme.GoldLight : Color.FromArgb(66 + (int)(76 * _hoverAmount), Theme.CardBorder), _selected ? 1.5f : 1f))
+            {
+                e.Graphics.FillPath(fill, path);
+                if (_hoverAmount > 0.01f) e.Graphics.FillPath(hoverFill, path);
+                e.Graphics.DrawPath(border, path);
+            }
+
+            Rectangle tagBounds = new Rectangle(10, 18, 56, 26);
+            using (GraphicsPath tagPath = Theme.RoundedRect(tagBounds, 6))
+            using (SolidBrush tagFill = new SolidBrush(_selected ? Theme.Gold : Theme.ControlBg))
+                e.Graphics.FillPath(tagFill, tagPath);
+            TextRenderer.DrawText(e.Graphics, _info.Tag, TagFont, tagBounds,
+                _selected ? Theme.PitchBlack : Theme.GoldLight, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(e.Graphics, _info.Title, TitleFont, new Point(76, 11), Theme.White);
+            TextRenderer.DrawText(e.Graphics, _info.Desc, DescriptionFont, new Point(76, 34), Theme.Muted);
+        }
+    }
+
+    public class ActionPickerPanel : Panel
+    {
+        private const string SearchHint = "Search actions...";
+        public event Action<BindAction> ActionChosen;
+        public event Action Cancelled;
         public BindAction ChosenAction { get; private set; }
+        private Label _title;
         private string _activeCat = "All";
         private TextBox _searchBox;
         private FlowLayoutPanel _grid;
         private GoldButton[] _catBtns;
-        private readonly string[] _cats = new string[] { "All", "Mouse", "Multi-Click", "Shortcuts", "Media" };
+        private RoundedSearchField _searchField;
+        private readonly List<ActionChoiceCard> _choiceCards = new List<ActionChoiceCard>();
+        private readonly string[] _cats = new string[] { "All", "Mouse", "Multi-Click", "Shortcuts", "Media", "Macros" };
 
-        public ActionPickerForm(string buttonLabel, BindAction current)
+        public ActionPickerPanel()
         {
-            ChosenAction = current;
-            AutoScaleMode = AutoScaleMode.None;
-            Text = "Choose Action — " + buttonLabel;
-            Size = new Size(640, 520);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
-            MinimizeBox = false;
-            StartPosition = FormStartPosition.CenterParent;
-            BackColor = Theme.PitchBlack;
-            ForeColor = Theme.White;
-            Font = new Font("Segoe UI", 9.5f);
+            Dock = DockStyle.Fill;
+            Size = new Size(858, 660);
+            BackColor = Color.Transparent;
 
             TexturedPanel bg = new TexturedPanel();
             bg.Dock = DockStyle.Fill;
             Controls.Add(bg);
 
-            Label title = new Label();
-            title.Text = "Select Action for " + buttonLabel;
-            title.Font = new Font("Segoe UI", 14f, FontStyle.Bold);
-            title.ForeColor = Theme.GoldLight;
-            title.BackColor = Color.Transparent;
-            title.AutoSize = true;
-            title.Location = new Point(22, 18);
-            bg.Controls.Add(title);
+            _title = new Label();
+            _title.Text = "Choose an action";
+            _title.Font = new Font("Segoe UI", 18f, FontStyle.Bold);
+            _title.ForeColor = Theme.White;
+            _title.BackColor = Color.Transparent;
+            _title.AutoSize = true;
+            _title.Location = new Point(52, 22);
+            bg.Controls.Add(_title);
 
-            // Search bar inside subtle obsidian border
-            Panel searchWrap = new Panel();
-            searchWrap.Size = new Size(580, 34);
-            searchWrap.Location = new Point(22, 54);
-            searchWrap.BackColor = Theme.ControlBg;
-            searchWrap.Paint += delegate(object s, PaintEventArgs pe)
-            {
-                using (Pen p = new Pen(Theme.GoldDim, 1f)) pe.Graphics.DrawRectangle(p, 0, 0, searchWrap.Width - 1, searchWrap.Height - 1);
-            };
-            _searchBox = new TextBox();
-            _searchBox.BorderStyle = BorderStyle.None;
-            _searchBox.BackColor = Theme.ControlBg;
-            _searchBox.ForeColor = Theme.White;
-            _searchBox.Font = new Font("Segoe UI", 10f);
-            _searchBox.Location = new Point(10, 7);
-            _searchBox.Width = 560;
+            GoldButton back = new GoldButton();
+            back.Text = "Back";
+            back.Size = new Size(100, 38);
+            back.Location = new Point(704, 20);
+            back.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            back.Click += delegate { if (Cancelled != null) Cancelled(); };
+            bg.Controls.Add(back);
+
+            _searchField = new RoundedSearchField();
+            _searchField.Size = new Size(730, 40);
+            _searchField.Location = new Point(52, 68);
+            _searchField.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _searchBox = _searchField.Input;
             _searchBox.TextChanged += delegate { PopulateCards(); };
-            searchWrap.Controls.Add(_searchBox);
-            bg.Controls.Add(searchWrap);
+            _searchBox.GotFocus += delegate
+            {
+                if (_searchBox.Text == SearchHint) { _searchBox.Clear(); _searchBox.ForeColor = Theme.White; }
+            };
+            _searchBox.LostFocus += delegate
+            {
+                if (_searchBox.Text.Length == 0) { _searchBox.Text = SearchHint; _searchBox.ForeColor = Theme.Muted; }
+            };
+            bg.Controls.Add(_searchField);
 
-            // Category chips
             _catBtns = new GoldButton[_cats.Length];
-            int cx = 22;
+            int cx = 52;
             for (int i = 0; i < _cats.Length; i++)
             {
                 GoldButton cb = new GoldButton();
                 cb.Text = _cats[i];
                 cb.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
-                cb.Size = new Size(108, 32);
-                cb.Location = new Point(cx, 100);
+                cb.Size = new Size(108, 34);
+                cb.Location = new Point(cx, 120);
                 string cat = _cats[i];
                 cb.Click += delegate { _activeCat = cat; UpdateCatButtons(); PopulateCards(); };
                 _catBtns[i] = cb;
@@ -878,20 +1135,28 @@ namespace MouseBind
             }
 
             _grid = new FlowLayoutPanel();
-            _grid.Location = new Point(20, 144);
-            _grid.Size = new Size(588, 326);
+            _grid.Location = new Point(48, 166);
+            _grid.Size = new Size(738, 444);
+            _grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             _grid.BackColor = Color.Transparent;
             _grid.AutoScroll = true;
             bg.Controls.Add(_grid);
 
             UpdateCatButtons();
             PopulateCards();
+            _searchBox.Text = SearchHint;
+            _searchBox.ForeColor = Theme.Muted;
         }
 
-        protected override void OnHandleCreated(EventArgs e)
+        public void SetTarget(string label, BindAction current)
         {
-            base.OnHandleCreated(e);
-            NativeMethods.EnableModernFrame(Handle);
+            ChosenAction = current;
+            _title.Text = "Choose action for " + label;
+            _activeCat = "All";
+            _searchBox.Text = SearchHint;
+            _searchBox.ForeColor = Theme.Muted;
+            UpdateCatButtons();
+            PopulateCards();
         }
 
         private void UpdateCatButtons()
@@ -905,72 +1170,63 @@ namespace MouseBind
 
         private void PopulateCards()
         {
-            string q = _searchBox.Text.Trim().ToLowerInvariant();
+            string q = _searchBox.Text == SearchHint ? "" : _searchBox.Text.Trim().ToLowerInvariant();
             _grid.SuspendLayout();
+            for (int i = _grid.Controls.Count - 1; i >= 0; i--)
+                _grid.Controls[i].Dispose();
             _grid.Controls.Clear();
+            _choiceCards.Clear();
             foreach (ActionInfo info in ActionCatalog.All)
             {
                 if (_activeCat != "All" && info.Category != _activeCat) continue;
-                if (q.Length > 0 && !info.Title.ToLowerInvariant().Contains(q) && !info.Tag.ToLowerInvariant().Contains(q) && !info.Desc.ToLowerInvariant().Contains(q)) continue;
+                if (q.Length > 0 && !info.Title.ToLowerInvariant().Contains(q) && !info.Tag.ToLowerInvariant().Contains(q) &&
+                    !info.Desc.ToLowerInvariant().Contains(q) && !info.Category.ToLowerInvariant().Contains(q)) continue;
 
                 bool isCur = (info.Action == ChosenAction);
-                Panel card = new Panel();
-                card.Size = new Size(276, 58);
-                card.Margin = new Padding(4);
-                card.Cursor = Cursors.Hand;
-                card.BackColor = isCur ? Color.FromArgb(44, 38, 18) : Theme.CardTop;
-
+                ActionChoiceCard card = new ActionChoiceCard(info, isCur);
                 ActionInfo captured = info;
-                card.Paint += delegate(object s, PaintEventArgs pe)
-                {
-                    pe.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                    pe.Graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-                    Rectangle r = new Rectangle(0, 0, card.Width - 1, card.Height - 1);
-                    using (GraphicsPath gp = Theme.RoundedRect(r, 10))
-                    using (Pen border = new Pen(isCur ? Theme.Gold : Theme.CardBorder, isCur ? 1.5f : 1f))
-                        pe.Graphics.DrawPath(border, gp);
-
-                    Rectangle tagRect = new Rectangle(10, 16, 56, 26);
-                    using (GraphicsPath tp = Theme.RoundedRect(tagRect, 6))
-                    using (SolidBrush tb = new SolidBrush(isCur ? Theme.Gold : Theme.ControlBg))
-                        pe.Graphics.FillPath(tb, tp);
-                    TextRenderer.DrawText(pe.Graphics, captured.Tag, new Font("Segoe UI", 7.2f, FontStyle.Bold), tagRect,
-                        isCur ? Theme.PitchBlack : Theme.GoldLight, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-
-                    TextRenderer.DrawText(pe.Graphics, captured.Title, new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                        new Point(76, 10), Theme.White);
-                    TextRenderer.DrawText(pe.Graphics, captured.Desc, new Font("Segoe UI", 7.5f),
-                        new Point(76, 32), Theme.Muted);
-                };
                 card.Click += delegate
                 {
                     ChosenAction = captured.Action;
-                    DialogResult = DialogResult.OK;
-                    Close();
+                    if (ActionChosen != null) ActionChosen(captured.Action);
                 };
+                _choiceCards.Add(card);
                 _grid.Controls.Add(card);
             }
             _grid.ResumeLayout();
+        }
+
+        public void TickAnimation(float dt)
+        {
+            if (!Visible) return;
+            for (int i = 0; i < _choiceCards.Count; i++)
+                if (_choiceCards[i].Visible) _choiceCards[i].TickAnimation(dt);
         }
     }
 
     public class MainForm : Form
     {
+        public const string WindowTitle = "CRUNE V7";
+        private const string KeyboardSearchHint = "Search key or action...";
         private const int HOTKEY_ID_TOGGLE = 9001;
         private const int HOTKEY_ID_SHOW = 9002;
-        public static readonly int WM_CRUNE_SHOW = NativeMethods.RegisterWindowMessage("CRUNE_SHOW_EXISTING_WINDOW");
-        private const int SIDEBAR_COLLAPSED = 22;
+        public static readonly int WM_CRUNE_SHOW = NativeMethods.RegisterWindowMessage("CRUNEV7_SHOW_EXISTING_WINDOW");
+        private const int SIDEBAR_COLLAPSED = 56;
         private const int SIDEBAR_EXPANDED = 244;
         private static readonly string KreoExePath = @"C:\Program Files (x86)\Kreo Harpy Gaming Mouse\DevDock.exe";
 
         private readonly BindConfig _config;
         private IntPtr _hookId = IntPtr.Zero;
+        private IntPtr _keyboardHookId = IntPtr.Zero;
         private NativeMethods.LowLevelMouseProc _hookProc;
+        private NativeMethods.LowLevelKeyboardProc _keyboardHookProc;
         private bool _exiting = false;
         private volatile bool _fireActive = false;
+        private bool _timerResolutionActive = false;
+        private int _pendingActionResult = 0;
         private bool _loadingUi = false;
 
-        // 60 FPS Stopwatch animation engine
+        // Stopwatch-based animation engine with an 8 ms (120 FPS-class) target.
         private System.Windows.Forms.Timer _frameTimer;
         private Stopwatch _clock = Stopwatch.StartNew();
         private long _lastTicks = 0;
@@ -980,9 +1236,8 @@ namespace MouseBind
         private Panel _sidebarInner;
         private float _sidebarTarget = SIDEBAR_COLLAPSED;
         private float _sidebarWidth = SIDEBAR_COLLAPSED;
-        private bool _sidebarPinned = false;
-        private Label _railChevron;
-        private GoldButton _pinBtn;
+        private bool _sidebarExpanded = false;
+        private HamburgerButton _menuButton;
 
         private List<AnimatedToggle> _toggles = new List<AnimatedToggle>();
         private List<GoldSlider> _sliders = new List<GoldSlider>();
@@ -991,14 +1246,29 @@ namespace MouseBind
 
         private AnimatedToggle _masterToggle;
         private Label _masterStatus;
+        private Label _hookStatus;
+        private MenuItem _toggleMenuItem;
         private TexturedPanel _contentArea;
         private Panel _pageButtons;
+        private Panel _pageKeyboard;
+        private Panel _pageFlick;
         private Panel _pagePerf;
         private Panel _pageProfiles;
-        private GoldButton[] _navBtns = new GoldButton[3];
+        private ActionPickerPanel _actionPicker;
+        private Action<BindAction> _pendingActionSelection;
+        private int _activePageIndex = 0;
+        private GoldButton[] _navBtns = new GoldButton[5];
         private GoldButton[] _profileBtns = new GoldButton[4];
 
         private Dictionary<MouseButtonId, ActionPill> _pillMap = new Dictionary<MouseButtonId, ActionPill>();
+        private FlowLayoutPanel _keyboardBindings;
+        private TextBox _keyboardSearch;
+        private Label _keyboardCaptureStatus;
+        private bool _capturingKeyboardKey = false;
+        private GoldSlider _flickAngleSlider;
+        private Label _flickAngleValue;
+        private GoldSlider _flickCountsSlider;
+        private Label _flickCountsValue;
         private GoldSlider _clickDelaySlider;
         private Label _clickDelayVal;
         private GoldSlider _fireDelaySlider;
@@ -1008,9 +1278,11 @@ namespace MouseBind
         {
             _config = BindConfig.Load();
             _hookProc = HookCallback;
+            _keyboardHookProc = KeyboardHookCallback;
 
             AutoScaleMode = AutoScaleMode.None;
-            Text = "CRUNE";
+            KeyPreview = true;
+            Text = WindowTitle;
             Size = new Size(880, 700);
             MinimumSize = new Size(800, 660);
             StartPosition = FormStartPosition.CenterScreen;
@@ -1023,10 +1295,25 @@ namespace MouseBind
 
             BuildLayout();
             SetupTray();
-            Start60FpsLoop();
-            InstallHook();
-            NativeMethods.RegisterHotKey(Handle, HOTKEY_ID_TOGGLE, 0, NativeMethods.VK_F8);
-            NativeMethods.RegisterHotKey(Handle, HOTKEY_ID_SHOW, 0, NativeMethods.VK_F9);
+            Start120FpsLoop();
+            if (_config.Enabled)
+            {
+                InstallHook();
+                if (_hookId == IntPtr.Zero && _keyboardHookId == IntPtr.Zero)
+                {
+                    _config.Enabled = false;
+                    _config.Save();
+                    UpdateMasterLabel();
+                }
+            }
+            else SetHookStatus("INPUT HOOKS PAUSED", Theme.Muted);
+
+            bool toggleHotKeyRegistered = NativeMethods.RegisterHotKey(Handle, HOTKEY_ID_TOGGLE, NativeMethods.MOD_NOREPEAT, NativeMethods.VK_F8);
+            int toggleHotKeyError = toggleHotKeyRegistered ? 0 : Marshal.GetLastWin32Error();
+            bool showHotKeyRegistered = NativeMethods.RegisterHotKey(Handle, HOTKEY_ID_SHOW, NativeMethods.MOD_NOREPEAT, NativeMethods.VK_F9);
+            int showHotKeyError = showHotKeyRegistered ? 0 : Marshal.GetLastWin32Error();
+            if (!toggleHotKeyRegistered) SetHookStatus("F8 HOTKEY FAILED: " + toggleHotKeyError, Theme.Danger);
+            else if (!showHotKeyRegistered) SetHookStatus("F9 HOTKEY FAILED: " + showHotKeyError, Theme.Danger);
             LoadProfileIntoUi();
             SwitchPage(0);
         }
@@ -1061,16 +1348,35 @@ namespace MouseBind
             Controls.Add(_contentArea);
 
             _pageButtons = BuildButtonsPage();
+            _pageKeyboard = BuildKeyboardPage();
+            _pageFlick = BuildFlickPage();
             _pagePerf = BuildPerformancePage();
             _pageProfiles = BuildProfilesPage();
+            _actionPicker = new ActionPickerPanel();
+            _actionPicker.Visible = false;
+            _actionPicker.ActionChosen += delegate(BindAction action)
+            {
+                Action<BindAction> selection = _pendingActionSelection;
+                _pendingActionSelection = null;
+                SwitchPage(_activePageIndex);
+                if (selection != null) selection(action);
+            };
+            _actionPicker.Cancelled += delegate
+            {
+                _pendingActionSelection = null;
+                SwitchPage(_activePageIndex);
+            };
             _contentArea.Controls.Add(_pageButtons);
+            _contentArea.Controls.Add(_pageKeyboard);
+            _contentArea.Controls.Add(_pageFlick);
             _contentArea.Controls.Add(_pagePerf);
             _contentArea.Controls.Add(_pageProfiles);
+            _contentArea.Controls.Add(_actionPicker);
 
             _sidebar = new TexturedPanel();
-            _sidebar.TopColor = Color.FromArgb(11, 11, 14);
-            _sidebar.BottomColor = Color.FromArgb(6, 6, 8);
-            _sidebar.AmbientGoldGlow = false;
+            _sidebar.TopColor = Color.FromArgb(235, 30, 34, 36);
+            _sidebar.BottomColor = Color.FromArgb(230, 19, 22, 24);
+            _sidebar.AmbientAccentGlow = false;
             _sidebar.Width = SIDEBAR_COLLAPSED;
             _sidebar.Height = ClientSize.Height;
             _sidebar.Location = new Point(0, 0);
@@ -1083,10 +1389,6 @@ namespace MouseBind
             Controls.Add(_sidebar);
             _sidebar.BringToFront();
 
-            _railChevron = MakeLabel("›", 15f, FontStyle.Bold, Theme.Gold, 4, 300);
-            _railChevron.Cursor = Cursors.Hand;
-            _sidebar.Controls.Add(_railChevron);
-
             _sidebarInner = new Panel();
             _sidebarInner.BackColor = Color.Transparent;
             _sidebarInner.Location = new Point(0, 0);
@@ -1098,40 +1400,45 @@ namespace MouseBind
             // Mini logo inside sidebar header
             PictureBox miniLogo = new PictureBox();
             miniLogo.Size = new Size(34, 34);
-            miniLogo.Location = new Point(20, 22);
+            miniLogo.Location = new Point(58, 22);
             miniLogo.SizeMode = PictureBoxSizeMode.Zoom;
             miniLogo.BackColor = Color.Transparent;
             if (Icon != null) miniLogo.Image = Icon.ToBitmap();
             _sidebarInner.Controls.Add(miniLogo);
 
-            _sidebarInner.Controls.Add(MakeLabel("CRUNE", 15f, FontStyle.Bold, Theme.GoldLight, 60, 21));
-            _sidebarInner.Controls.Add(MakeLabel("OBSIDIAN GOLD", 7f, FontStyle.Bold, Theme.Muted, 62, 47));
+            _sidebarInner.Controls.Add(MakeLabel("CRUNE", 15f, FontStyle.Bold, Theme.GoldLight, 98, 21));
+            _sidebarInner.Controls.Add(MakeLabel("V7 CONTROL", 7f, FontStyle.Bold, Theme.Muted, 100, 47));
 
-            _pinBtn = TrackBtn(new GoldButton());
-            _pinBtn.Text = "Pin Menu";
-            _pinBtn.Font = new Font("Segoe UI", 8f, FontStyle.Bold);
-            _pinBtn.Size = new Size(88, 28);
-            _pinBtn.Location = new Point(22, 72);
-            _pinBtn.Click += delegate
+            _menuButton = new HamburgerButton();
+            _menuButton.Location = new Point(9, 18);
+            _menuButton.Click += delegate
             {
-                _sidebarPinned = !_sidebarPinned;
-                _pinBtn.IsActiveNav = _sidebarPinned;
-                _pinBtn.Text = _sidebarPinned ? "Pinned" : "Pin Menu";
-                _pinBtn.Invalidate();
+                _sidebarExpanded = !_sidebarExpanded;
+                _sidebarTarget = _sidebarExpanded ? SIDEBAR_EXPANDED : SIDEBAR_COLLAPSED;
+                _menuButton.Expanded = _sidebarExpanded;
+                _menuButton.Invalidate();
             };
-            _sidebarInner.Controls.Add(_pinBtn);
+            _sidebar.Controls.Add(_menuButton);
+            _menuButton.BringToFront();
 
-            string[] navTitles = new string[] { "Buttons & Macros", "Speed & Scroll", "Profiles & Device" };
-            for (int i = 0; i < 3; i++)
+            string[] navTitles = new string[] { "Mouse Buttons", "Keyboard & Macros", "Camera Flick", "Speed & Scroll", "Profiles & Device" };
+            for (int i = 0; i < navTitles.Length; i++)
             {
                 GoldButton b = TrackBtn(new GoldButton());
                 b.Text = navTitles[i];
                 b.TextAlign = ContentAlignment.MiddleLeft;
                 b.Size = new Size(200, 46);
-                b.Location = new Point(22, 122 + i * 56);
+                b.Location = new Point(22, 88 + i * 56);
                 b.ForeColor = Theme.Muted;
                 int idx = i;
-                b.Click += delegate { SwitchPage(idx); if (!_sidebarPinned) _sidebarTarget = SIDEBAR_COLLAPSED; };
+                b.Click += delegate
+                {
+                    SwitchPage(idx);
+                    _sidebarExpanded = false;
+                    _sidebarTarget = SIDEBAR_COLLAPSED;
+                    _menuButton.Expanded = false;
+                    _menuButton.Invalidate();
+                };
                 _navBtns[i] = b;
                 _sidebarInner.Controls.Add(b);
             }
@@ -1144,6 +1451,10 @@ namespace MouseBind
             _masterStatus = MakeLabel("ACTIVE", 10.5f, FontStyle.Bold, Theme.GoldLight, 16, 18);
             statusCard.Controls.Add(_masterStatus);
             statusCard.Controls.Add(MakeLabel("Press F8 to toggle", 8.5f, FontStyle.Regular, Theme.Muted, 16, 56));
+            _hookStatus = MakeLabel("INPUT HOOKS STARTING", 7.5f, FontStyle.Bold, Theme.Muted, 16, 76);
+            _hookStatus.AutoSize = false;
+            _hookStatus.Size = new Size(170, 14);
+            statusCard.Controls.Add(_hookStatus);
 
             _masterToggle = TrackToggle(new AnimatedToggle());
             _masterToggle.Location = new Point(128, 16);
@@ -1151,9 +1462,7 @@ namespace MouseBind
             _masterToggle.Pos = _config.Enabled ? 1f : 0f;
             _masterToggle.CheckedChanged += delegate
             {
-                _config.Enabled = _masterToggle.Checked;
-                _config.Save();
-                UpdateMasterLabel();
+                if (_config.Enabled != _masterToggle.Checked) SetEnabled(_masterToggle.Checked);
             };
             statusCard.Controls.Add(_masterToggle);
             _sidebarInner.Controls.Add(statusCard);
@@ -1161,25 +1470,31 @@ namespace MouseBind
             UpdateMasterLabel();
         }
 
-        private void Start60FpsLoop()
+        private void Start120FpsLoop()
         {
+            SetTimerResolution(true);
             _lastTicks = _clock.ElapsedTicks;
             _frameTimer = new System.Windows.Forms.Timer();
-            _frameTimer.Interval = 8; // combined with timeBeginPeriod(1) => crisp ~60 FPS
+            _frameTimer.Interval = 8;
             _frameTimer.Tick += delegate
             {
+                int actionResult = Interlocked.Exchange(ref _pendingActionResult, 0);
+                if (actionResult == 1)
+                {
+                    _hookStatus.Text = "INPUT SENT";
+                    _hookStatus.ForeColor = Theme.GoldLight;
+                }
+                else if (actionResult == 2)
+                {
+                    _hookStatus.Text = "INPUT BLOCKED - CHECK GAME/ADMIN";
+                    _hookStatus.ForeColor = Theme.Danger;
+                }
+
                 long now = _clock.ElapsedTicks;
                 float dt = (float)(now - _lastTicks) / Stopwatch.Frequency;
-                if (dt < 0.012f) return; // Cap around ~60-80 FPS
+                if (dt < 0.0083f) return;
                 _lastTicks = now;
                 if (dt > 0.05f) dt = 0.05f;
-
-                // Smooth hover sidebar animation
-                Point pt = PointToClient(Cursor.Position);
-                bool inside = ClientRectangle.Contains(pt);
-                if (_sidebarPinned) _sidebarTarget = SIDEBAR_EXPANDED;
-                else if (inside && pt.X <= (_sidebarWidth + 6)) _sidebarTarget = SIDEBAR_EXPANDED;
-                else _sidebarTarget = SIDEBAR_COLLAPSED;
 
                 float diff = _sidebarTarget - _sidebarWidth;
                 if (Math.Abs(diff) > 0.35f)
@@ -1192,17 +1507,17 @@ namespace MouseBind
                         _sidebar.Width = w;
                         bool showInner = (w > 115);
                         if (_sidebarInner.Visible != showInner) _sidebarInner.Visible = showInner;
-                        _railChevron.Visible = (w < 60);
-                        _railChevron.Top = Math.Max(40, (_sidebar.Height - _railChevron.Height) / 2);
                         _sidebar.ResumeLayout(false);
                     }
                 }
 
                 // Tick micro-animations
-                for (int i = 0; i < _toggles.Count; i++) _toggles[i].TickAnimation(dt);
-                for (int i = 0; i < _sliders.Count; i++) _sliders[i].TickAnimation(dt);
-                for (int i = 0; i < _buttons.Count; i++) _buttons[i].TickAnimation(dt);
-                for (int i = 0; i < _pills.Count; i++) _pills[i].TickAnimation(dt);
+                if (_menuButton.Visible) _menuButton.TickAnimation(dt);
+                _actionPicker.TickAnimation(dt);
+                for (int i = 0; i < _toggles.Count; i++) if (_toggles[i].Visible) _toggles[i].TickAnimation(dt);
+                for (int i = 0; i < _sliders.Count; i++) if (_sliders[i].Visible) _sliders[i].TickAnimation(dt);
+                for (int i = 0; i < _buttons.Count; i++) if (_buttons[i].Visible) _buttons[i].TickAnimation(dt);
+                for (int i = 0; i < _pills.Count; i++) if (_pills[i].Visible) _pills[i].TickAnimation(dt);
             };
             _frameTimer.Start();
         }
@@ -1213,7 +1528,7 @@ namespace MouseBind
         {
             Panel page = CreatePageHost();
             page.Controls.Add(MakeLabel("Buttons & Click Timing", 22f, FontStyle.Bold, Theme.White, 52, 24));
-            page.Controls.Add(MakeLabel("Hover the left gold rail to switch tabs  •  Click any pill to open Action Picker  •  F8 toggles", 9.5f, FontStyle.Regular, Theme.Muted, 54, 66));
+            page.Controls.Add(MakeLabel("Open the menu to switch tabs  •  Choose any action pill to edit a binding  •  F8 toggles remapping", 9.5f, FontStyle.Regular, Theme.Muted, 54, 66));
 
             ObsidianCard mapCard = new ObsidianCard();
             mapCard.Size = new Size(730, 306);
@@ -1237,23 +1552,13 @@ namespace MouseBind
                 string capturedName = btnName;
                 pill.Click += delegate
                 {
-                    using (ActionPickerForm dlg = new ActionPickerForm(capturedName, pill.SelectedAction))
+                    ShowActionPicker(capturedName, pill.SelectedAction, delegate(BindAction chosen)
                     {
-                        if (dlg.ShowDialog(this) == DialogResult.OK)
-                        {
-                            BindAction chosen = dlg.ChosenAction;
-                            if (captured == MouseButtonId.Left && chosen != BindAction.Default && chosen != BindAction.LeftClick)
-                            {
-                                DialogResult dr = MessageBox.Show("Rebinding Left Click may make clicking difficult.\nPress F8 anytime to pause.\n\nContinue?",
-                                    "Confirm Left Click Rebind", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-                                if (dr != DialogResult.Yes) return;
-                            }
-                            pill.SelectedAction = chosen;
-                            pill.Invalidate();
-                            _config.Current.Bindings[captured] = chosen;
-                            _config.Save();
-                        }
-                    }
+                        pill.SelectedAction = chosen;
+                        pill.Invalidate();
+                        _config.Current.Bindings[captured] = chosen;
+                        _config.Save();
+                    });
                 };
                 _pills.Add(pill);
                 _pillMap[btnId] = pill;
@@ -1286,6 +1591,192 @@ namespace MouseBind
             _fireDelaySlider.ValueChanged += delegate { _config.Current.FireDelayMs = _fireDelaySlider.Value; _fireDelayVal.Text = _fireDelaySlider.Value + " ms"; if (!_loadingUi) _config.Save(); };
             timingCard.Controls.Add(_fireDelaySlider);
 
+            return page;
+        }
+
+        private Panel BuildKeyboardPage()
+        {
+            Panel page = CreatePageHost();
+            page.Controls.Add(MakeLabel("Keyboard & Macros", 22f, FontStyle.Bold, Theme.White, 52, 24));
+            page.Controls.Add(MakeLabel("Assign existing actions to keys on the Cosmic Byte Vanth or any standard Windows keyboard.", 9.5f, FontStyle.Regular, Theme.Muted, 54, 66));
+
+            ObsidianCard card = new ObsidianCard();
+            card.Size = new Size(730, 490);
+            card.Location = new Point(52, 108);
+            page.Controls.Add(card);
+
+            card.Controls.Add(MakeLabel("Keyboard bindings", 12f, FontStyle.Bold, Theme.White, 28, 20));
+            GoldButton addKey = TrackBtn(new GoldButton());
+            addKey.Text = "Add key binding";
+            addKey.IsAccent = true;
+            addKey.Size = new Size(180, 40);
+            addKey.Location = new Point(28, 48);
+            addKey.Click += delegate
+            {
+                _capturingKeyboardKey = true;
+                _keyboardCaptureStatus.Text = "Press a key to bind (Esc cancels).";
+                Activate();
+                Focus();
+            };
+            card.Controls.Add(addKey);
+
+            _keyboardCaptureStatus = MakeLabel("Choose a key, then select an action.", 9f, FontStyle.Regular, Theme.Muted, 226, 61);
+            card.Controls.Add(_keyboardCaptureStatus);
+
+            RoundedSearchField searchField = new RoundedSearchField();
+            searchField.Location = new Point(28, 100);
+            searchField.Size = new Size(674, 38);
+            _keyboardSearch = searchField.Input;
+            _keyboardSearch.TextChanged += delegate { RefreshKeyboardBindings(); };
+            _keyboardSearch.GotFocus += delegate
+            {
+                if (_keyboardSearch.Text == KeyboardSearchHint) { _keyboardSearch.Clear(); _keyboardSearch.ForeColor = Theme.White; }
+            };
+            _keyboardSearch.LostFocus += delegate
+            {
+                if (_keyboardSearch.Text.Length == 0) { _keyboardSearch.Text = KeyboardSearchHint; _keyboardSearch.ForeColor = Theme.Muted; }
+            };
+            card.Controls.Add(searchField);
+
+            _keyboardBindings = new FlowLayoutPanel();
+            _keyboardBindings.Location = new Point(28, 148);
+            _keyboardBindings.Size = new Size(674, 314);
+            _keyboardBindings.FlowDirection = FlowDirection.TopDown;
+            _keyboardBindings.WrapContents = false;
+            _keyboardBindings.AutoScroll = true;
+            _keyboardBindings.BackColor = Color.Transparent;
+            card.Controls.Add(_keyboardBindings);
+            _keyboardSearch.Text = KeyboardSearchHint;
+            _keyboardSearch.ForeColor = Theme.Muted;
+            RefreshKeyboardBindings();
+            return page;
+        }
+
+        private void RefreshKeyboardBindings()
+        {
+            if (_keyboardBindings == null) return;
+            for (int i = _keyboardBindings.Controls.Count - 1; i >= 0; i--)
+                _keyboardBindings.Controls[i].Dispose();
+            _keyboardBindings.Controls.Clear();
+            _buttons.RemoveAll(delegate(GoldButton b) { return b.IsDisposed; });
+
+            string query = _keyboardSearch.Text == KeyboardSearchHint ? "" : _keyboardSearch.Text.Trim();
+            List<int> keys = new List<int>(_config.Current.KeyboardBindings.Keys);
+            keys.Sort();
+            int visible = 0;
+            for (int i = 0; i < keys.Count; i++)
+            {
+                int vk = keys[i];
+                BindAction action = _config.Current.KeyboardBindings[vk];
+                string keyName = ((Keys)vk).ToString();
+                ActionInfo actionInfo = ActionCatalog.Get(action);
+                if (query.Length > 0 &&
+                    keyName.IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0 &&
+                    actionInfo.Title.IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0 &&
+                    actionInfo.Category.IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+
+                Panel row = new Panel();
+                row.Size = new Size(648, 52);
+                row.Margin = new Padding(0, 0, 0, 6);
+                row.BackColor = Theme.CardTop;
+
+                Label keyLabel = MakeLabel(keyName, 10f, FontStyle.Bold, Theme.White, 12, 16);
+                row.Controls.Add(keyLabel);
+
+                GoldButton actionButton = TrackBtn(new GoldButton());
+                actionButton.Text = actionInfo.Title;
+                actionButton.Size = new Size(300, 38);
+                actionButton.Location = new Point(150, 7);
+                actionButton.Click += delegate
+                {
+                    ShowActionPicker(keyName, _config.Current.KeyboardBindings[vk], delegate(BindAction chosen)
+                    {
+                        if (chosen == BindAction.Default) _config.Current.KeyboardBindings.Remove(vk);
+                        else _config.Current.KeyboardBindings[vk] = chosen;
+                        _config.Save();
+                        RefreshKeyboardBindings();
+                    });
+                };
+                row.Controls.Add(actionButton);
+
+                GoldButton removeButton = TrackBtn(new GoldButton());
+                removeButton.Text = "Remove";
+                removeButton.Size = new Size(92, 38);
+                removeButton.Location = new Point(538, 7);
+                removeButton.Click += delegate
+                {
+                    _config.Current.KeyboardBindings.Remove(vk);
+                    _config.Save();
+                    RefreshKeyboardBindings();
+                };
+                row.Controls.Add(removeButton);
+                _keyboardBindings.Controls.Add(row);
+                visible++;
+            }
+
+            if (visible == 0)
+            {
+                Label empty = MakeLabel(keys.Count == 0 ? "No keys mapped yet. Add a key binding to get started." : "No bindings match your search.", 9.5f, FontStyle.Regular, Theme.Muted, 12, 16);
+                empty.Size = new Size(620, 30);
+                _keyboardBindings.Controls.Add(empty);
+            }
+        }
+
+        private Panel BuildFlickPage()
+        {
+            Panel page = CreatePageHost();
+            page.Controls.Add(MakeLabel("Camera Flick", 22f, FontStyle.Bold, Theme.White, 52, 24));
+            page.Controls.Add(MakeLabel("Configure a straight left or right mouse movement and assign Camera Flick to a key or mouse button.", 9.5f, FontStyle.Regular, Theme.Muted, 54, 66));
+
+            ObsidianCard card = new ObsidianCard();
+            card.Size = new Size(730, 440);
+            card.Location = new Point(52, 108);
+            page.Controls.Add(card);
+
+            card.Controls.Add(MakeLabel("Flick angle", 12f, FontStyle.Bold, Theme.White, 28, 24));
+            _flickAngleValue = MakeLabel(_config.FlickAngleDegrees + "°", 12f, FontStyle.Bold, Theme.GoldLight, 642, 24);
+            card.Controls.Add(_flickAngleValue);
+            _flickAngleSlider = TrackSlider(new GoldSlider());
+            _flickAngleSlider.Minimum = 30;
+            _flickAngleSlider.Maximum = 360;
+            _flickAngleSlider.Value = _config.FlickAngleDegrees;
+            _flickAngleSlider.Size = new Size(674, 32);
+            _flickAngleSlider.Location = new Point(28, 56);
+            _flickAngleSlider.ValueChanged += delegate
+            {
+                int snapped = Math.Max(30, Math.Min(360, ((_flickAngleSlider.Value + 15) / 30) * 30));
+                if (_flickAngleSlider.Value != snapped) { _flickAngleSlider.Value = snapped; return; }
+                _config.FlickAngleDegrees = snapped;
+                _flickAngleValue.Text = snapped + "°";
+                if (!_loadingUi) _config.Save();
+            };
+            card.Controls.Add(_flickAngleSlider);
+            card.Controls.Add(MakeLabel("Select an angle in 30° steps.", 8.5f, FontStyle.Regular, Theme.Muted, 28, 91));
+
+            card.Controls.Add(MakeLabel("Set direction per key or button", 12f, FontStyle.Bold, Theme.White, 28, 132));
+            card.Controls.Add(MakeLabel("Choose Camera Flick Left or Camera Flick Right in that input's action picker.", 9f, FontStyle.Regular, Theme.Muted, 28, 160));
+
+            card.Controls.Add(MakeLabel("Mouse movement for a 360° turn (game-specific)", 11f, FontStyle.Bold, Theme.White, 28, 210));
+            _flickCountsValue = MakeLabel(_config.FlickMouseCountsPer360 + " counts", 11f, FontStyle.Bold, Theme.GoldLight, 620, 210);
+            card.Controls.Add(_flickCountsValue);
+            _flickCountsSlider = TrackSlider(new GoldSlider());
+            _flickCountsSlider.Minimum = 1;
+            _flickCountsSlider.Maximum = 10000;
+            _flickCountsSlider.Value = _config.FlickMouseCountsPer360;
+            _flickCountsSlider.Size = new Size(674, 32);
+            _flickCountsSlider.Location = new Point(28, 242);
+            _flickCountsSlider.ValueChanged += delegate
+            {
+                int snapped = Math.Max(1, Math.Min(10000, ((_flickCountsSlider.Value + 12) / 25) * 25));
+                if (_flickCountsSlider.Value != snapped) { _flickCountsSlider.Value = snapped; return; }
+                _config.FlickMouseCountsPer360 = snapped;
+                _flickCountsValue.Text = snapped + " counts";
+                if (!_loadingUi) _config.Save();
+            };
+            card.Controls.Add(_flickCountsSlider);
+
+            card.Controls.Add(MakeLabel("Calibrate this value per game. Sensitivity and raw-input settings vary, so the degree amount is approximate.", 8.5f, FontStyle.Regular, Theme.Muted, 28, 294));
             return page;
         }
 
@@ -1343,8 +1834,8 @@ namespace MouseBind
         private Panel BuildProfilesPage()
         {
             Panel page = CreatePageHost();
-            page.Controls.Add(MakeLabel("Profiles & Kreo Harpy", 22f, FontStyle.Bold, Theme.White, 52, 24));
-            page.Controls.Add(MakeLabel("Switch between 4 saved profiles or launch Kreo Harpy for hardware DPI / RGB / Polling.", 9.5f, FontStyle.Regular, Theme.Muted, 54, 66));
+            page.Controls.Add(MakeLabel("Profiles & Devices", 22f, FontStyle.Bold, Theme.White, 52, 24));
+            page.Controls.Add(MakeLabel("Switch between saved bindings and view connected-device support.", 9.5f, FontStyle.Regular, Theme.Muted, 54, 66));
 
             ObsidianCard profCard = new ObsidianCard();
             profCard.Size = new Size(730, 176);
@@ -1387,20 +1878,46 @@ namespace MouseBind
             {
                 MouseProfile p = _config.Current;
                 foreach (MouseButtonId id in Enum.GetValues(typeof(MouseButtonId))) p.Bindings[id] = BindAction.Default;
+                p.KeyboardBindings.Clear();
                 p.ClickDelayMs = 15; p.FireDelayMs = 16;
                 _config.Save(); LoadProfileIntoUi();
             };
             hwCard.Controls.Add(resetBtn);
+
+            ObsidianCard keyboardCard = new ObsidianCard();
+            keyboardCard.Size = new Size(730, 116);
+            keyboardCard.Location = new Point(52, 510);
+            page.Controls.Add(keyboardCard);
+            keyboardCard.Controls.Add(MakeLabel("Cosmic Byte Vanth Keyboard", 11f, FontStyle.Bold, Theme.White, 24, 18));
+            keyboardCard.Controls.Add(MakeLabel("Key remapping and macros work through Windows. Direct RGB or firmware controls are not available in this version.", 8.5f, FontStyle.Regular, Theme.Muted, 24, 52));
 
             return page;
         }
 
         private void SwitchPage(int index)
         {
+            _activePageIndex = index;
+            _pendingActionSelection = null;
+            _actionPicker.Visible = false;
             _pageButtons.Visible = (index == 0);
-            _pagePerf.Visible = (index == 1);
-            _pageProfiles.Visible = (index == 2);
-            for (int i = 0; i < 3; i++) { _navBtns[i].IsActiveNav = (i == index); _navBtns[i].Invalidate(); }
+            _pageKeyboard.Visible = (index == 1);
+            _pageFlick.Visible = (index == 2);
+            _pagePerf.Visible = (index == 3);
+            _pageProfiles.Visible = (index == 4);
+            for (int i = 0; i < _navBtns.Length; i++) { _navBtns[i].IsActiveNav = (i == index); _navBtns[i].Invalidate(); }
+        }
+
+        private void ShowActionPicker(string label, BindAction current, Action<BindAction> selection)
+        {
+            _pendingActionSelection = selection;
+            _actionPicker.SetTarget(label, current);
+            _pageButtons.Visible = false;
+            _pageKeyboard.Visible = false;
+            _pageFlick.Visible = false;
+            _pagePerf.Visible = false;
+            _pageProfiles.Visible = false;
+            _actionPicker.Visible = true;
+            _actionPicker.BringToFront();
         }
 
         private void LoadProfileIntoUi()
@@ -1420,6 +1937,7 @@ namespace MouseBind
             _fireDelayVal.Text = p.FireDelayMs + " ms";
             for (int i = 0; i < 4; i++) { if (_profileBtns[i] != null) { _profileBtns[i].IsAccent = (i == _config.ActiveProfileIndex); _profileBtns[i].Invalidate(); } }
             _loadingUi = false;
+            RefreshKeyboardBindings();
         }
 
         private void UpdateMasterLabel()
@@ -1427,34 +1945,47 @@ namespace MouseBind
             _masterStatus.Text = _config.Enabled ? "ACTIVE" : "PAUSED";
             _masterStatus.ForeColor = _config.Enabled ? Theme.GoldLight : Theme.Danger;
             if (_masterToggle.Checked != _config.Enabled) _masterToggle.Checked = _config.Enabled;
+            UpdateTrayStatus();
+        }
+
+        private void UpdateTrayStatus()
+        {
+            if (_trayIcon == null) return;
+            _trayIcon.Text = _config.Enabled
+                ? "CRUNE - ACTIVE | F8 pauses | F9 opens"
+                : "CRUNE - PAUSED | F8 resumes | F9 opens";
+            if (_toggleMenuItem != null)
+                _toggleMenuItem.Text = _config.Enabled ? "Pause remapping (F8)" : "Resume remapping (F8)";
         }
 
         private void SetupTray()
         {
             ContextMenu menu = new ContextMenu();
             menu.MenuItems.Add("Open CRUNE (F9)", delegate { ShowFromTray(); });
-            menu.MenuItems.Add("Toggle ON/OFF (F8)", delegate { ToggleEnabled(); });
+            _toggleMenuItem = new MenuItem("", delegate { ToggleEnabled(); });
+            menu.MenuItems.Add(_toggleMenuItem);
             menu.MenuItems.Add("-");
-            menu.MenuItems.Add("Exit CRUNE", delegate { ExitApp(); });
+            menu.MenuItems.Add("Exit CRUNE (stop remapping)", delegate { ExitApp(); });
             _trayIcon = new NotifyIcon();
             _trayIcon.Icon = Icon != null ? Icon : SystemIcons.Application;
-            _trayIcon.Text = "CRUNE — Active in background (F8: Toggle, F9: Open)";
             _trayIcon.ContextMenu = menu;
             _trayIcon.Visible = true;
             _trayIcon.DoubleClick += delegate { ShowFromTray(); };
+            _trayIcon.BalloonTipClicked += delegate { ShowFromTray(); };
+            UpdateTrayStatus();
         }
 
         private void HideToTray()
         {
-            // Zero idle CPU: pause 60 FPS animation loop & restore default Windows timer resolution
+            // Keep input hooks and the message loop alive while the window is hidden.
             if (_frameTimer != null) _frameTimer.Stop();
-            NativeMethods.timeEndPeriod(1);
+            SetTimerResolution(false);
             Hide();
         }
 
         private void ShowFromTray()
         {
-            NativeMethods.timeBeginPeriod(1);
+            SetTimerResolution(true);
             _lastTicks = _clock.ElapsedTicks;
             if (_frameTimer != null) _frameTimer.Start();
             Show();
@@ -1463,13 +1994,129 @@ namespace MouseBind
             BringToFront();
         }
 
-        private void ToggleEnabled() { _config.Enabled = !_config.Enabled; _config.Save(); UpdateMasterLabel(); }
+        private void SetTimerResolution(bool enabled)
+        {
+            if (enabled && !_timerResolutionActive)
+                _timerResolutionActive = NativeMethods.timeBeginPeriod(1) == 0;
+            else if (!enabled && _timerResolutionActive)
+            {
+                NativeMethods.timeEndPeriod(1);
+                _timerResolutionActive = false;
+            }
+        }
+
+        private void ToggleEnabled()
+        {
+            SetEnabled(!_config.Enabled);
+        }
+
+        private void SetEnabled(bool enabled)
+        {
+            if (_config.Enabled == enabled) return;
+
+            if (enabled)
+            {
+                if (!UninstallHooks())
+                {
+                    _config.Save();
+                    UpdateMasterLabel();
+                    return;
+                }
+
+                InstallHook();
+                if (_hookId == IntPtr.Zero && _keyboardHookId == IntPtr.Zero)
+                {
+                    _config.Enabled = false;
+                    _config.Save();
+                    UpdateMasterLabel();
+                    return;
+                }
+                _config.Enabled = true;
+            }
+            else
+            {
+                _config.Enabled = false;
+                _fireActive = false;
+                if (UninstallHooks()) SetHookStatus("INPUT HOOKS PAUSED", Theme.Muted);
+            }
+
+            _config.Save();
+            UpdateMasterLabel();
+        }
+
+        private bool TryUnhook(ref IntPtr hook, out int error)
+        {
+            error = 0;
+            if (hook == IntPtr.Zero) return true;
+            if (NativeMethods.UnhookWindowsHookEx(hook))
+            {
+                hook = IntPtr.Zero;
+                return true;
+            }
+
+            error = Marshal.GetLastWin32Error();
+            if (error == NativeMethods.ERROR_INVALID_HOOK_HANDLE)
+            {
+                hook = IntPtr.Zero;
+                return true;
+            }
+            return false;
+        }
+
+        private bool UninstallHooks()
+        {
+            int mouseError, keyboardError;
+            bool mouseRemoved = TryUnhook(ref _hookId, out mouseError);
+            bool keyboardRemoved = TryUnhook(ref _keyboardHookId, out keyboardError);
+            if (mouseRemoved && keyboardRemoved) return true;
+
+            string status = !mouseRemoved && !keyboardRemoved
+                ? "HOOK RELEASE FAILED M:" + mouseError + " K:" + keyboardError
+                : !mouseRemoved
+                    ? "MOUSE HOOK RELEASE FAILED: " + mouseError
+                    : "KEYBOARD HOOK RELEASE FAILED: " + keyboardError;
+            SetHookStatus(status, Theme.Danger);
+            return false;
+        }
+
+        private void SetHookStatus(string text, Color color)
+        {
+            if (_hookStatus == null) return;
+            _hookStatus.Text = text;
+            _hookStatus.ForeColor = color;
+        }
 
         private void InstallHook()
         {
             using (Process curProcess = Process.GetCurrentProcess())
             using (ProcessModule curModule = curProcess.MainModule)
+            {
                 _hookId = NativeMethods.SetWindowsHookEx(NativeMethods.WH_MOUSE_LL, _hookProc, NativeMethods.GetModuleHandle(curModule.ModuleName), 0);
+                int mouseError = _hookId == IntPtr.Zero ? Marshal.GetLastWin32Error() : 0;
+                _keyboardHookId = NativeMethods.SetWindowsHookExKeyboard(NativeMethods.WH_KEYBOARD_LL, _keyboardHookProc, NativeMethods.GetModuleHandle(curModule.ModuleName), 0);
+                int keyboardError = _keyboardHookId == IntPtr.Zero ? Marshal.GetLastWin32Error() : 0;
+
+                if (_hookId == IntPtr.Zero && _keyboardHookId == IntPtr.Zero)
+                {
+                    _hookStatus.Text = "HOOKS FAILED M:" + mouseError + " K:" + keyboardError;
+                    _hookStatus.ForeColor = Theme.Danger;
+                }
+                else if (_hookId == IntPtr.Zero)
+                {
+                    _hookStatus.Text = "MOUSE HOOK FAILED: " + mouseError;
+                    _hookStatus.ForeColor = Theme.Danger;
+                }
+                else if (_keyboardHookId == IntPtr.Zero)
+                {
+                    _hookStatus.Text = "KEYBOARD HOOK FAILED: " + keyboardError;
+                    _hookStatus.ForeColor = Theme.Danger;
+                }
+                else
+                {
+                    _hookStatus.Text = "INPUT HOOKS READY";
+                    _hookStatus.ForeColor = Theme.GoldLight;
+                }
+            }
         }
 
         private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
@@ -1510,14 +2157,23 @@ namespace MouseBind
                         {
                             _fireActive = true;
                             int fd = _config.Current.FireDelayMs;
-                            ThreadPool.QueueUserWorkItem(delegate { while (_fireActive && _config.Enabled) { NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_LEFTDOWN, NativeMethods.MOUSEEVENTF_LEFTUP, 0); Thread.Sleep(Math.Max(1, Math.Min(250, fd))); } });
+                            ThreadPool.QueueUserWorkItem(delegate
+                            {
+                                while (_fireActive && _config.Enabled)
+                                {
+                                    bool sent = NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_LEFTDOWN, NativeMethods.MOUSEEVENTF_LEFTUP, 0);
+                                    Interlocked.Exchange(ref _pendingActionResult, sent ? 1 : 2);
+                                    if (!sent) { _fireActive = false; break; }
+                                    Thread.Sleep(Math.Max(1, Math.Min(250, fd)));
+                                }
+                            });
                         }
                         else if (isUp) _fireActive = false;
                     }
                     else if (isDown && action != BindAction.Disabled)
                     {
                         BindAction ac = action; int dc = _config.Current.ClickDelayMs;
-                        ThreadPool.QueueUserWorkItem(delegate { ExecuteAction(ac, dc); });
+                        QueueAction(ac, dc);
                     }
                     if (isDown || isUp) return new IntPtr(1);
                 }
@@ -1525,37 +2181,139 @@ namespace MouseBind
             return NativeMethods.CallNextHookEx(_hookId, nCode, wParam, lParam);
         }
 
-        private static void ExecuteAction(BindAction action, int delayMs)
+        private IntPtr KeyboardHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            int message = wParam.ToInt32();
+            if (nCode < 0 || !_config.Enabled ||
+                (message != NativeMethods.WM_KEYDOWN && message != NativeMethods.WM_SYSKEYDOWN &&
+                 message != NativeMethods.WM_KEYUP && message != NativeMethods.WM_SYSKEYUP))
+                return NativeMethods.CallNextHookEx(_keyboardHookId, nCode, wParam, lParam);
+
+            NativeMethods.KBDLLHOOKSTRUCT info = (NativeMethods.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(NativeMethods.KBDLLHOOKSTRUCT));
+            if ((info.flags & NativeMethods.LLKHF_INJECTED) != 0 || info.dwExtraInfo == NativeMethods.MAGIC_EXTRA_INFO)
+                return NativeMethods.CallNextHookEx(_keyboardHookId, nCode, wParam, lParam);
+
+            Form activeForm = Form.ActiveForm;
+            if (activeForm == this || (activeForm != null && activeForm.Owner == this))
+                return NativeMethods.CallNextHookEx(_keyboardHookId, nCode, wParam, lParam);
+
+            int key = (int)info.vkCode;
+            if (key == (int)Keys.F8 || key == (int)Keys.F9)
+                return NativeMethods.CallNextHookEx(_keyboardHookId, nCode, wParam, lParam);
+
+            BindAction action;
+            if (!_config.Current.KeyboardBindings.TryGetValue(key, out action) || action == BindAction.Default)
+                return NativeMethods.CallNextHookEx(_keyboardHookId, nCode, wParam, lParam);
+
+            bool isDown = message == NativeMethods.WM_KEYDOWN || message == NativeMethods.WM_SYSKEYDOWN;
+            bool isUp = message == NativeMethods.WM_KEYUP || message == NativeMethods.WM_SYSKEYUP;
+            if (action == BindAction.FireHold)
+            {
+                if (isDown && !_fireActive)
+                {
+                    _fireActive = true;
+                    int fireDelay = _config.Current.FireDelayMs;
+                    ThreadPool.QueueUserWorkItem(delegate
+                    {
+                        while (_fireActive && _config.Enabled)
+                        {
+                            bool sent = NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_LEFTDOWN, NativeMethods.MOUSEEVENTF_LEFTUP, 0);
+                            Interlocked.Exchange(ref _pendingActionResult, sent ? 1 : 2);
+                            if (!sent) { _fireActive = false; break; }
+                            Thread.Sleep(Math.Max(1, Math.Min(250, fireDelay)));
+                        }
+                    });
+                }
+                else if (isUp) _fireActive = false;
+            }
+            else if (isDown && action != BindAction.Disabled)
+                QueueAction(action, _config.Current.ClickDelayMs);
+
+            return new IntPtr(1);
+        }
+
+        private void QueueAction(BindAction action, int delayMs)
+        {
+            int angle = _config.FlickAngleDegrees;
+            bool right = _config.FlickRight;
+            int counts = _config.FlickMouseCountsPer360;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                bool sent = ExecuteAction(action, delayMs, angle, right, counts);
+                Interlocked.Exchange(ref _pendingActionResult, sent ? 1 : 2);
+            });
+        }
+
+        private static bool ExecuteAction(BindAction action, int delayMs, int flickAngleDegrees, bool flickRight, int flickMouseCountsPer360)
         {
             switch (action)
             {
-                case BindAction.LeftClick: NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_LEFTDOWN, NativeMethods.MOUSEEVENTF_LEFTUP, 0); break;
-                case BindAction.RightClick: NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_RIGHTDOWN, NativeMethods.MOUSEEVENTF_RIGHTUP, 0); break;
-                case BindAction.MiddleClick: NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_MIDDLEDOWN, NativeMethods.MOUSEEVENTF_MIDDLEUP, 0); break;
-                case BindAction.Backward: NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_XDOWN, NativeMethods.MOUSEEVENTF_XUP, NativeMethods.XBUTTON1); break;
-                case BindAction.Forward: NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_XDOWN, NativeMethods.MOUSEEVENTF_XUP, NativeMethods.XBUTTON2); break;
-                case BindAction.DoubleClick: NativeMethods.SendMultiLeftClick(2, delayMs); break;
-                case BindAction.TripleClick: NativeMethods.SendMultiLeftClick(3, delayMs); break;
-                case BindAction.QuadraClick: NativeMethods.SendMultiLeftClick(4, delayMs); break;
-                case BindAction.Copy: NativeMethods.SendKeyCombo(NativeMethods.VK_CONTROL, NativeMethods.VK_C); break;
-                case BindAction.Paste: NativeMethods.SendKeyCombo(NativeMethods.VK_CONTROL, NativeMethods.VK_V); break;
-                case BindAction.Undo: NativeMethods.SendKeyCombo(NativeMethods.VK_CONTROL, NativeMethods.VK_Z); break;
-                case BindAction.SelectAll: NativeMethods.SendKeyCombo(NativeMethods.VK_CONTROL, NativeMethods.VK_A); break;
-                case BindAction.Search: NativeMethods.SendKeyCombo(NativeMethods.VK_CONTROL, NativeMethods.VK_F); break;
-                case BindAction.CloseWindow: NativeMethods.SendKeyCombo(NativeMethods.VK_MENU, NativeMethods.VK_F4); break;
-                case BindAction.ShowDesktop: NativeMethods.SendKeyCombo(NativeMethods.VK_LWIN, NativeMethods.VK_D); break;
-                case BindAction.FileExplorer: NativeMethods.SendKeyCombo(NativeMethods.VK_LWIN, NativeMethods.VK_E); break;
-                case BindAction.LockPC: NativeMethods.SendKeyCombo(NativeMethods.VK_LWIN, NativeMethods.VK_L); break;
-                case BindAction.PlayPause: NativeMethods.SendSingleKey(NativeMethods.VK_MEDIA_PLAY_PAUSE); break;
-                case BindAction.NextTrack: NativeMethods.SendSingleKey(NativeMethods.VK_MEDIA_NEXT_TRACK); break;
-                case BindAction.PrevTrack: NativeMethods.SendSingleKey(NativeMethods.VK_MEDIA_PREV_TRACK); break;
-                case BindAction.StopMedia: NativeMethods.SendSingleKey(NativeMethods.VK_MEDIA_STOP); break;
-                case BindAction.VolUp: NativeMethods.SendSingleKey(NativeMethods.VK_VOLUME_UP); break;
-                case BindAction.VolDown: NativeMethods.SendSingleKey(NativeMethods.VK_VOLUME_DOWN); break;
-                case BindAction.Mute: NativeMethods.SendSingleKey(NativeMethods.VK_VOLUME_MUTE); break;
-                case BindAction.Calculator: NativeMethods.SendSingleKey(NativeMethods.VK_LAUNCH_APP2); break;
-                case BindAction.Browser: NativeMethods.SendSingleKey(NativeMethods.VK_BROWSER_HOME); break;
+                case BindAction.LeftClick: return NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_LEFTDOWN, NativeMethods.MOUSEEVENTF_LEFTUP, 0);
+                case BindAction.RightClick: return NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_RIGHTDOWN, NativeMethods.MOUSEEVENTF_RIGHTUP, 0);
+                case BindAction.MiddleClick: return NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_MIDDLEDOWN, NativeMethods.MOUSEEVENTF_MIDDLEUP, 0);
+                case BindAction.Backward: return NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_XDOWN, NativeMethods.MOUSEEVENTF_XUP, NativeMethods.XBUTTON1);
+                case BindAction.Forward: return NativeMethods.SendMouseClick(NativeMethods.MOUSEEVENTF_XDOWN, NativeMethods.MOUSEEVENTF_XUP, NativeMethods.XBUTTON2);
+                case BindAction.DoubleClick: return NativeMethods.SendMultiLeftClick(2, delayMs);
+                case BindAction.TripleClick: return NativeMethods.SendMultiLeftClick(3, delayMs);
+                case BindAction.QuadraClick: return NativeMethods.SendMultiLeftClick(4, delayMs);
+                case BindAction.Copy: return NativeMethods.SendKeyCombo(NativeMethods.VK_CONTROL, NativeMethods.VK_C);
+                case BindAction.Paste: return NativeMethods.SendKeyCombo(NativeMethods.VK_CONTROL, NativeMethods.VK_V);
+                case BindAction.Undo: return NativeMethods.SendKeyCombo(NativeMethods.VK_CONTROL, NativeMethods.VK_Z);
+                case BindAction.SelectAll: return NativeMethods.SendKeyCombo(NativeMethods.VK_CONTROL, NativeMethods.VK_A);
+                case BindAction.Search: return NativeMethods.SendKeyCombo(NativeMethods.VK_CONTROL, NativeMethods.VK_F);
+                case BindAction.CloseWindow: return NativeMethods.SendKeyCombo(NativeMethods.VK_MENU, NativeMethods.VK_F4);
+                case BindAction.ShowDesktop: return NativeMethods.SendKeyCombo(NativeMethods.VK_LWIN, NativeMethods.VK_D);
+                case BindAction.FileExplorer: return NativeMethods.SendKeyCombo(NativeMethods.VK_LWIN, NativeMethods.VK_E);
+                case BindAction.LockPC: return NativeMethods.SendKeyCombo(NativeMethods.VK_LWIN, NativeMethods.VK_L);
+                case BindAction.PlayPause: return NativeMethods.SendSingleKey(NativeMethods.VK_MEDIA_PLAY_PAUSE);
+                case BindAction.NextTrack: return NativeMethods.SendSingleKey(NativeMethods.VK_MEDIA_NEXT_TRACK);
+                case BindAction.PrevTrack: return NativeMethods.SendSingleKey(NativeMethods.VK_MEDIA_PREV_TRACK);
+                case BindAction.StopMedia: return NativeMethods.SendSingleKey(NativeMethods.VK_MEDIA_STOP);
+                case BindAction.VolUp: return NativeMethods.SendSingleKey(NativeMethods.VK_VOLUME_UP);
+                case BindAction.VolDown: return NativeMethods.SendSingleKey(NativeMethods.VK_VOLUME_DOWN);
+                case BindAction.Mute: return NativeMethods.SendSingleKey(NativeMethods.VK_VOLUME_MUTE);
+                case BindAction.Calculator: return NativeMethods.SendSingleKey(NativeMethods.VK_LAUNCH_APP2);
+                case BindAction.Browser: return NativeMethods.SendSingleKey(NativeMethods.VK_BROWSER_HOME);
+                case BindAction.CameraFlick: return NativeMethods.SendCameraFlick(flickRight, flickAngleDegrees, flickMouseCountsPer360);
+                case BindAction.CameraFlickLeft: return NativeMethods.SendCameraFlick(false, flickAngleDegrees, flickMouseCountsPer360);
+                case BindAction.CameraFlickRight: return NativeMethods.SendCameraFlick(true, flickAngleDegrees, flickMouseCountsPer360);
+                default: return false;
             }
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (_capturingKeyboardKey)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                _capturingKeyboardKey = false;
+                if (e.KeyCode == Keys.Escape)
+                {
+                    _keyboardCaptureStatus.Text = "Key binding canceled.";
+                    return;
+                }
+                if (e.KeyCode == Keys.F8 || e.KeyCode == Keys.F9)
+                {
+                    _keyboardCaptureStatus.Text = "F8 and F9 are reserved by CRUNE V7.";
+                    return;
+                }
+
+                int key = e.KeyValue;
+                BindAction current;
+                if (!_config.Current.KeyboardBindings.TryGetValue(key, out current)) current = BindAction.Default;
+                string keyName = ((Keys)key).ToString();
+                ShowActionPicker(keyName, current, delegate(BindAction chosen)
+                {
+                    if (chosen == BindAction.Default) _config.Current.KeyboardBindings.Remove(key);
+                    else _config.Current.KeyboardBindings[key] = chosen;
+                    _config.Save();
+                    _keyboardCaptureStatus.Text = keyName + " binding updated.";
+                    RefreshKeyboardBindings();
+                });
+                return;
+            }
+            base.OnKeyDown(e);
         }
 
         protected override void WndProc(ref Message m)
@@ -1576,6 +2334,13 @@ namespace MouseBind
             if (!_exiting && e.CloseReason == CloseReason.UserClosing)
             {
                 e.Cancel = true;
+                if (_trayIcon != null && _trayIcon.Visible)
+                {
+                    string message = _config.Enabled
+                        ? "Remapping is still active. Reopen CRUNE from the system tray, or use Exit to stop it."
+                        : "CRUNE is in the system tray, but remapping is paused.";
+                    _trayIcon.ShowBalloonTip(3500, "CRUNE running in tray", message, ToolTipIcon.Info);
+                }
                 HideToTray();
                 return;
             }
@@ -1587,11 +2352,12 @@ namespace MouseBind
             _exiting = true;
             _fireActive = false;
             if (_frameTimer != null) _frameTimer.Stop();
+            SetTimerResolution(false);
             NativeMethods.UnregisterHotKey(Handle, HOTKEY_ID_TOGGLE);
             NativeMethods.UnregisterHotKey(Handle, HOTKEY_ID_SHOW);
             if (_hookId != IntPtr.Zero) { NativeMethods.UnhookWindowsHookEx(_hookId); _hookId = IntPtr.Zero; }
+            if (_keyboardHookId != IntPtr.Zero) { NativeMethods.UnhookWindowsHookEx(_keyboardHookId); _keyboardHookId = IntPtr.Zero; }
             if (_trayIcon != null) { _trayIcon.Visible = false; _trayIcon.Dispose(); }
-            NativeMethods.timeEndPeriod(1);
             Application.Exit();
         }
     }
@@ -1602,13 +2368,19 @@ namespace MouseBind
         private static void Main()
         {
             NativeMethods.SetProcessDPIAware();
-            NativeMethods.timeBeginPeriod(1);
             bool createdNew;
-            using (Mutex mutex = new Mutex(true, "CRUNESingleInstanceMutex", out createdNew))
+            using (Mutex mutex = new Mutex(true, "CRUNEV7SingleInstanceMutex", out createdNew))
             {
                 if (!createdNew)
                 {
-                    NativeMethods.PostMessage(NativeMethods.HWND_BROADCAST, MainForm.WM_CRUNE_SHOW, IntPtr.Zero, IntPtr.Zero);
+                    IntPtr existingWindow = NativeMethods.FindWindow(null, MainForm.WindowTitle);
+                    bool showRequested = existingWindow != IntPtr.Zero &&
+                        NativeMethods.PostMessage(existingWindow, MainForm.WM_CRUNE_SHOW, IntPtr.Zero, IntPtr.Zero);
+                    if (!showRequested)
+                        showRequested = NativeMethods.PostMessage(NativeMethods.HWND_BROADCAST, MainForm.WM_CRUNE_SHOW, IntPtr.Zero, IntPtr.Zero);
+                    if (!showRequested)
+                        MessageBox.Show("CRUNE is already running, but its window could not be reopened. Use the CRUNE tray icon to open it.",
+                            MainForm.WindowTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
                 Application.EnableVisualStyles();
