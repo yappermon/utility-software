@@ -13,6 +13,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly IniConfigurationStore _store;
     private readonly InputRemappingService _input;
+    private readonly SemaphoreSlim _enabledGate = new(1, 1);
     private BindConfig _config;
     private string _status = "Ready";
     private string _keyboardSearch = "";
@@ -58,7 +59,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ProfileSlots = new ObservableCollection<ProfileSlotViewModel>(
             Enumerable.Range(0, 4).Select(index => new ProfileSlotViewModel(this, index)));
 
-        ToggleEnabledCommand = new RelayCommand(_ => SetEnabled(!IsEnabled));
+        ToggleEnabledCommand = new RelayCommand(_ => _ = SetEnabledAsync(!IsEnabled));
         BeginKeyCaptureCommand = new RelayCommand(_ => IsCapturingKey = true);
         ResetProfileCommand = new RelayCommand(_ => ResetActiveProfile());
         CreateProfileCommand = new RelayCommand(parameter => CreateProfile(parameter as string ?? ""));
@@ -243,61 +244,79 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    public void InitializeInput(nint windowHandle)
+    public async Task InitializeInputAsync(nint windowHandle)
     {
         _input.SetApplicationWindow(windowHandle);
-        if (!_config.Enabled)
-            return;
+        await _enabledGate.WaitAsync();
         try
         {
-            _input.Start();
-            Status = "Input hooks ready.";
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or AggregateException)
-        {
-            _config.Enabled = false;
-            _input.UpdateConfiguration(_config);
-            SaveConfiguration();
-            Status = ex.Message;
-            OnPropertyChanged(nameof(IsEnabled));
-        }
-    }
-
-    public void SetEnabled(bool enabled)
-    {
-        if (_config.Enabled == enabled) return;
-        if (enabled)
-        {
-            _config.Enabled = true;
-            _input.UpdateConfiguration(_config);
+            if (!_config.Enabled)
+                return;
             try
             {
-                _input.Start();
+                await _input.StartAsync();
                 Status = "Input hooks ready.";
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or AggregateException)
             {
                 _config.Enabled = false;
                 _input.UpdateConfiguration(_config);
+                SaveConfiguration();
                 Status = ex.Message;
+                OnPropertyChanged(nameof(IsEnabled));
             }
         }
-        else
+        finally
         {
-            _config.Enabled = false;
-            _input.UpdateConfiguration(_config);
-            try
-            {
-                _input.Stop();
-                Status = "Remapping paused. Press F8 to resume.";
-            }
-            catch (AggregateException ex)
-            {
-                Status = ex.Message;
-            }
+            _enabledGate.Release();
         }
-        SaveConfiguration();
-        OnPropertyChanged(nameof(IsEnabled));
+    }
+
+    public async Task SetEnabledAsync(bool enabled)
+    {
+        await _enabledGate.WaitAsync();
+        try
+        {
+            if (_config.Enabled == enabled)
+                return;
+            if (enabled)
+            {
+                _config.Enabled = true;
+                _input.UpdateConfiguration(_config);
+                try
+                {
+                    await _input.StartAsync();
+                    Status = "Input hooks ready.";
+                }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or AggregateException)
+                {
+                    _config.Enabled = false;
+                    _input.UpdateConfiguration(_config);
+                    Status = ex.Message;
+                }
+            }
+            else
+            {
+                _config.Enabled = false;
+                _input.UpdateConfiguration(_config);
+                try
+                {
+                    await _input.StopAsync();
+                    Status = "Remapping paused. Press F8 to resume.";
+                }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or AggregateException)
+                {
+                    Status = ex.Message;
+                }
+            }
+
+            SaveConfiguration();
+            OnPropertyChanged(nameof(IsEnabled));
+        }
+        finally
+        {
+            _enabledGate.Release();
+        }
     }
 
     public void HandleKeyCapture(VirtualKey key)

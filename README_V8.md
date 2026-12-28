@@ -51,7 +51,8 @@ The V8 interface uses the supplied dark-control-panel references as inspiration:
 - Five mouse button bindings and keyboard key capture, action selection, search and removal.
 - Default, disabled, click, navigation, shortcut, media, calculator/browser, multi-click, rapid-click and legacy camera-flick actions.
 - Per-binding left and right camera-flick actions with a 30-degree angle step and adjustable counts per 360-degree turn.
-- Independent cancellation of each held rapid-click input.
+- A dedicated input-hook message thread keeps native keyboard/mouse callbacks off the WinUI dispatcher.
+- Rapid-click is hold-to-activate: key repeat cannot start duplicates, key-up stops the action, and mode changes or shutdown cancel active holds.
 - Four V7-compatible profile slots. An empty slot can be created; a saved profile can be removed to free a slot. Removing a profile requires confirmation.
 - Windows pointer speed, scroll-line count and pointer-precision settings; changes are global Windows settings. Reset uses pointer speed 10, three scroll lines and acceleration off.
 - F8 remapping toggle, F9 window show/hide, close-to-tray, notification-area menu and single-instance restore.

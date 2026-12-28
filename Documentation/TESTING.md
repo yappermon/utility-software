@@ -10,6 +10,7 @@ The unit tests cover:
 - Legacy `CameraFlick` and keyboard binding entries.
 - Reporting malformed or invalid INI entries without discarding valid values.
 - Camera-flick angle snapping, movement distance, direction and input bounds.
+- One activation per held input, release/re-press behavior, independent held inputs and clearing held state on shutdown.
 
 They do not install hooks or inject desktop input.
 
@@ -23,7 +24,11 @@ Record the Windows version, display scale, build configuration and test target. 
 - [ ] Configure each mouse button and confirm Default leaves native behavior intact.
 - [ ] Assign keyboard bindings; verify key capture, reserved F8/F9, search, action changes and removal.
 - [ ] Verify double-, triple- and four-click delays.
-- [ ] Hold and release rapid-click on one input; repeat with two inputs and confirm they cancel independently.
+- [ ] Hold the configured Fire Key and confirm rapid clicks continue only while it is held; release it and verify clicks stop immediately, then hold it again to restart.
+- [ ] Hold the Fire Key long enough to generate keyboard repeat; verify it starts only one rapid-click activation.
+- [ ] While holding the Fire Key, change its action, switch profiles, pause remapping, and exit; verify each transition stops rapid clicks and a fresh press is required to restart.
+- [ ] Repeat the hold/release test with two inputs and confirm they cancel independently.
+- [ ] While rapid-click is active, navigate pages, change window size, and use minimize, maximize and close controls; verify the UI remains responsive.
 - [ ] Verify left and right flick separately at multiple angle settings and counts per 360. Note that raw-input games may ignore injected mouse movement.
 - [ ] Change profile; restart the app and verify mouse/key bindings, profile index, camera settings and macro delays persist.
 - [ ] Create a profile in an empty slot; remove it with confirmation; verify the slot becomes available.
@@ -32,10 +37,11 @@ Record the Windows version, display scale, build configuration and test target. 
 - [ ] Press F9 and close the window; verify tray restore and that hooks remain active while hidden.
 - [ ] Launch a second V8 process; verify it restores the first window without creating another tray icon.
 - [ ] Exit from the tray; verify the icon disappears, hooks stop and no CRUNE process remains.
+- [ ] With the window focused and with another app focused, verify releasing a held Fire Key always stops rapid clicks.
 - [ ] Test `SendInput` in each intended target. Record elevation and raw-input limitations; do not report success based only on compilation.
 
 ## Current verification record
 
-- Automated core tests: passed (9 tests).
-- Release restore, build and startup: passed on the development machine; WinUI build completed with 0 warnings and 0 errors. The app opened, and all five pages were navigable.
-- Physical mouse/keyboard mappings, game input, tray lifecycle, hotkey lifecycle, resize and DPI: not yet manually verified.
+- Automated core tests: 12 passed in Release, including held-input repeat, release/re-press and cleanup behavior.
+- Release build: passed with 0 warnings and 0 errors; output remains at the existing V8 Release path.
+- Physical Fire Key hold/release, mode switching, UI/window responsiveness, tray lifecycle, hotkey lifecycle, resize and DPI: not yet manually verified on this run. Use the checklist above.

@@ -1,8 +1,48 @@
 using CRUNE.Core.CameraFlick;
 using CRUNE.Core.Configuration;
+using CRUNE.Core.Input;
 using Xunit;
 
 namespace CRUNE.Tests;
+
+public sealed class HeldInputStateTests
+{
+    [Fact]
+    public void RepeatedKeyDownDoesNotStartAnotherActivation()
+    {
+        var state = new HeldInputState();
+
+        Assert.True(state.TryPress("key:65"));
+        Assert.False(state.TryPress("key:65"));
+        Assert.True(state.IsHeld("key:65"));
+    }
+
+    [Fact]
+    public void ReleaseAllowsTheNextPressToActivateAgain()
+    {
+        var state = new HeldInputState();
+
+        Assert.True(state.TryPress("key:65"));
+        Assert.True(state.Release("key:65"));
+        Assert.False(state.Release("key:65"));
+        Assert.True(state.TryPress("key:65"));
+    }
+
+    [Fact]
+    public void DifferentInputsHaveIndependentHeldStateAndStopClearsIt()
+    {
+        var state = new HeldInputState();
+        state.TryPress("key:65");
+        state.TryPress("mouse:XButton1");
+
+        Assert.True(state.Release("key:65"));
+        Assert.True(state.IsHeld("mouse:XButton1"));
+
+        state.Clear();
+
+        Assert.False(state.IsHeld("mouse:XButton1"));
+    }
+}
 
 public sealed class ConfigurationTests
 {

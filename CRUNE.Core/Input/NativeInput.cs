@@ -24,6 +24,7 @@ internal static class NativeInput
     internal const int KeyUp = 0x0101;
     internal const int SystemKeyDown = 0x0104;
     internal const int SystemKeyUp = 0x0105;
+    internal const uint QuitMessage = 0x0012;
     internal const int XButton1 = 1;
     internal const int XButton2 = 2;
     internal const uint InjectedKey = 0x10;
@@ -63,6 +64,18 @@ internal static class NativeInput
 
     [StructLayout(LayoutKind.Sequential)]
     internal struct Point { internal int X; internal int Y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct Message
+    {
+        internal nint Window;
+        internal uint Value;
+        internal nuint WParam;
+        internal nint LParam;
+        internal uint Time;
+        internal Point Position;
+        internal uint Private;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     internal struct MouseHookData
@@ -138,6 +151,27 @@ internal static class NativeInput
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     internal static extern nint GetModuleHandle(string? moduleName);
 
+    [DllImport("kernel32.dll")]
+    internal static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll", SetLastError = true)]
+    internal static extern int GetMessage(out Message message, nint window, uint minimum, uint maximum);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool PeekMessage(out Message message, nint window, uint minimum, uint maximum, uint remove);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool TranslateMessage(ref Message message);
+
+    [DllImport("user32.dll")]
+    internal static extern nint DispatchMessage(ref Message message);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool PostThreadMessage(uint threadId, uint message, nuint wParam, nint lParam);
+
     [DllImport("user32.dll", SetLastError = true)]
     internal static extern uint SendInput(uint count, [In] Input[] inputs, int inputSize);
 
@@ -205,16 +239,21 @@ internal static class NativeInput
     };
 }
 
-public sealed class InputRemappingService : IDisposable
+public sealed class InputRemappingService : IAsyncDisposable
 {
     private readonly NativeInput.MouseHookProc _mouseCallback;
     private readonly NativeInput.KeyboardHookProc _keyboardCallback;
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CancellationTokenSource> _rapidClicks = new();
+    private readonly Dictionary<string, CancellationTokenSource> _rapidClicks = [];
     private readonly object _rapidClicksGate = new();
+    private readonly HeldInputState _heldInputs = new();
+    private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
     private BindConfig _configuration = new();
     private nint _mouseHook;
     private nint _keyboardHook;
     private nint _applicationWindow;
+    private Thread? _hookThread;
+    private Task<Exception?>? _hookCompletion;
+    private uint _hookThreadId;
     private int _enabled;
     private int _disposed;
 
@@ -225,7 +264,8 @@ public sealed class InputRemappingService : IDisposable
     }
 
     public event Action<bool>? InputSent;
-    public bool IsRunning => _mouseHook != 0 && _keyboardHook != 0;
+    public event Action<Exception>? Error;
+    public bool IsRunning => _hookThread?.IsAlive == true;
 
     public void SetApplicationWindow(nint handle) => _applicationWindow = handle;
 
@@ -235,75 +275,203 @@ public sealed class InputRemappingService : IDisposable
         var snapshot = config.Copy();
         Volatile.Write(ref _configuration, snapshot);
         Volatile.Write(ref _enabled, snapshot.Enabled ? 1 : 0);
-        if (!snapshot.Enabled)
-            StopRapidClicks();
+        CancelRapidClicks(clearHeldInputs: false);
     }
 
-    public void Start()
+    public async Task StartAsync()
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-        if (_mouseHook != 0 && _keyboardHook != 0)
-            return;
-        if (_mouseHook != 0 || _keyboardHook != 0)
-            Stop();
-
-        var module = NativeInput.GetModuleHandle(null);
-        _mouseHook = NativeInput.SetWindowsHookEx(NativeInput.MouseHook, _mouseCallback, module, 0);
-        if (_mouseHook == 0)
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not install the low-level mouse hook.");
-
-        _keyboardHook = NativeInput.SetKeyboardHookEx(NativeInput.KeyboardHook, _keyboardCallback, module, 0);
-        if (_keyboardHook == 0)
+        await _lifecycleGate.WaitAsync().ConfigureAwait(false);
+        try
         {
-            var error = Marshal.GetLastWin32Error();
-            Stop();
-            throw new Win32Exception(error, "Could not install the low-level keyboard hook.");
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+            if (_hookThread is { IsAlive: true })
+                return;
+
+            if (_hookCompletion is not null)
+            {
+                var previousError = await _hookCompletion.ConfigureAwait(false);
+                _hookThread = null;
+                _hookCompletion = null;
+                if (previousError is not null)
+                    throw previousError;
+            }
+
+            var startup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var completion = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _hookCompletion = completion.Task;
+            _hookThread = new Thread(() => RunHookThread(startup, completion))
+            {
+                IsBackground = true,
+                Name = "CRUNE input hooks"
+            };
+            try
+            {
+                _hookThread.Start();
+            }
+            catch
+            {
+                _hookThread = null;
+                _hookCompletion = null;
+                throw;
+            }
+            try
+            {
+                await startup.Task.ConfigureAwait(false);
+            }
+            catch (Exception startupError)
+            {
+                var cleanupError = await completion.Task.ConfigureAwait(false);
+                _hookThread = null;
+                _hookCompletion = null;
+                if (cleanupError is not null && !ReferenceEquals(cleanupError, startupError))
+                    throw new AggregateException("Input hook startup and cleanup both failed.", startupError, cleanupError);
+                throw;
+            }
         }
-        Volatile.Write(ref _enabled, Volatile.Read(ref _configuration).Enabled ? 1 : 0);
+
+        finally
+        {
+            _lifecycleGate.Release();
+        }
     }
 
-    public void Stop()
+    public async Task StopAsync()
+    {
+        await _lifecycleGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await StopCoreAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _lifecycleGate.Release();
+        }
+    }
+
+    private async Task StopCoreAsync()
     {
         Volatile.Write(ref _enabled, 0);
-        StopRapidClicks();
-        var mouse = _mouseHook;
-        var keyboard = _keyboardHook;
-        var errors = new List<Exception>();
-        if (mouse != 0)
+        CancelRapidClicks(clearHeldInputs: true);
+
+        var thread = _hookThread;
+        var completion = _hookCompletion;
+        if (thread is null || completion is null)
+            return;
+
+        if (thread.IsAlive && !NativeInput.PostThreadMessage(
+                _hookThreadId, NativeInput.QuitMessage, 0, 0))
         {
-            if (NativeInput.UnhookWindowsHookEx(mouse))
-                _mouseHook = 0;
-            else
-                errors.Add(new Win32Exception(Marshal.GetLastWin32Error(), "Could not remove the low-level mouse hook."));
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not stop the low-level input hook thread.");
         }
-        if (keyboard != 0)
-        {
-            if (NativeInput.UnhookWindowsHookEx(keyboard))
-                _keyboardHook = 0;
-            else
-                errors.Add(new Win32Exception(Marshal.GetLastWin32Error(), "Could not remove the low-level keyboard hook."));
-        }
-        if (errors.Count > 0)
-            throw new AggregateException("One or more CRUNE input hooks could not be removed.", errors);
+
+        var error = await completion.ConfigureAwait(false);
+        _hookThread = null;
+        _hookCompletion = null;
+        _hookThreadId = 0;
+        if (error is not null)
+            throw error;
     }
 
-    public void Dispose()
+    private void RunHookThread(
+        TaskCompletionSource startup,
+        TaskCompletionSource<Exception?> completion)
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
-            return;
-        Stop();
-        GC.SuppressFinalize(this);
+        Exception? failure = null;
+        try
+        {
+            _hookThreadId = NativeInput.GetCurrentThreadId();
+            var module = NativeInput.GetModuleHandle(null);
+            _mouseHook = NativeInput.SetWindowsHookEx(NativeInput.MouseHook, _mouseCallback, module, 0);
+            if (_mouseHook == 0)
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not install the low-level mouse hook.");
+
+            _keyboardHook = NativeInput.SetKeyboardHookEx(NativeInput.KeyboardHook, _keyboardCallback, module, 0);
+            if (_keyboardHook == 0)
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not install the low-level keyboard hook.");
+
+            NativeInput.PeekMessage(out _, 0, 0, 0, 0);
+            startup.TrySetResult();
+            while (true)
+            {
+                var result = NativeInput.GetMessage(out var message, 0, 0, 0);
+                if (result == 0)
+                    break;
+                if (result < 0)
+                    throw new Win32Exception(Marshal.GetLastWin32Error(), "The low-level input hook message loop failed.");
+                NativeInput.TranslateMessage(ref message);
+                NativeInput.DispatchMessage(ref message);
+            }
+        }
+        catch (Exception ex)
+        {
+            failure = ex;
+            startup.TrySetException(ex);
+        }
+        finally
+        {
+            CancelRapidClicks(clearHeldInputs: true);
+            var errors = new List<Exception>();
+            if (_mouseHook != 0)
+            {
+                if (NativeInput.UnhookWindowsHookEx(_mouseHook))
+                    _mouseHook = 0;
+                else
+                    errors.Add(new Win32Exception(Marshal.GetLastWin32Error(), "Could not remove the low-level mouse hook."));
+            }
+            if (_keyboardHook != 0)
+            {
+                if (NativeInput.UnhookWindowsHookEx(_keyboardHook))
+                    _keyboardHook = 0;
+                else
+                    errors.Add(new Win32Exception(Marshal.GetLastWin32Error(), "Could not remove the low-level keyboard hook."));
+            }
+
+            if (errors.Count > 0)
+                failure = failure is null ? new AggregateException(errors) :
+                    new AggregateException("The input hook thread failed to stop cleanly.", [failure, .. errors]);
+            if (failure is not null && startup.Task.IsCompletedSuccessfully)
+                Error?.Invoke(failure);
+            completion.TrySetResult(failure);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _lifecycleGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (Volatile.Read(ref _disposed) != 0)
+                return;
+            await StopCoreAsync().ConfigureAwait(false);
+            Volatile.Write(ref _disposed, 1);
+            GC.SuppressFinalize(this);
+        }
+        finally
+        {
+            _lifecycleGate.Release();
+        }
     }
 
     private nint MouseCallback(int code, nuint message, nint data)
     {
-        if (code < 0 || Volatile.Read(ref _enabled) == 0)
+        try
+        {
+            return ProcessMouseCallback(code, message, data);
+        }
+        catch (Exception ex)
+        {
+            DisableAfterHookFailure(ex);
+            return NativeInput.CallNextHookEx(_mouseHook, code, message, data);
+        }
+    }
+
+    private nint ProcessMouseCallback(int code, nuint message, nint data)
+    {
+        if (code < 0)
             return NativeInput.CallNextHookEx(_mouseHook, code, message, data);
 
         var msg = unchecked((int)message);
-        if (msg is NativeInput.MouseMove or NativeInput.MouseWheel or NativeInput.MouseHWheel)
-            return NativeInput.CallNextHookEx(_mouseHook, code, message, data);
-
         var info = Marshal.PtrToStructure<NativeInput.MouseHookData>(data);
         if (info.ExtraInfo == (nuint)NativeInput.MagicExtraInfo)
             return NativeInput.CallNextHookEx(_mouseHook, code, message, data);
@@ -312,17 +480,22 @@ public sealed class InputRemappingService : IDisposable
         if (button is null)
             return NativeInput.CallNextHookEx(_mouseHook, code, message, data);
 
+        var inputId = "mouse:" + button.Value;
+        if (!down && StopRapidClicks(inputId))
+            return 1;
+        if (down && _heldInputs.IsHeld(inputId))
+            return 1;
+        if (Volatile.Read(ref _enabled) == 0)
+            return NativeInput.CallNextHookEx(_mouseHook, code, message, data);
+
         var config = Volatile.Read(ref _configuration);
         if (!config.Current.Bindings.TryGetValue(button.Value, out var action) || action == BindAction.Default)
             return NativeInput.CallNextHookEx(_mouseHook, code, message, data);
 
-        var inputId = "mouse:" + button.Value;
         if (action == BindAction.FireHold)
         {
             if (down)
-                StartRapidClicks(inputId, config.Current.FireDelayMs);
-            else
-                StopRapidClicks(inputId);
+                StartRapidClicks(inputId, config.Current.FireDelayMs, config);
         }
         else if (down && action != BindAction.Disabled)
         {
@@ -334,10 +507,22 @@ public sealed class InputRemappingService : IDisposable
 
     private nint KeyboardCallback(int code, nuint message, nint data)
     {
+        try
+        {
+            return ProcessKeyboardCallback(code, message, data);
+        }
+        catch (Exception ex)
+        {
+            DisableAfterHookFailure(ex);
+            return NativeInput.CallNextHookEx(_keyboardHook, code, message, data);
+        }
+    }
+
+    private nint ProcessKeyboardCallback(int code, nuint message, nint data)
+    {
         var msg = unchecked((int)message);
-        if (code < 0 || Volatile.Read(ref _enabled) == 0 ||
-            msg is not (NativeInput.KeyDown or NativeInput.SystemKeyDown or NativeInput.KeyUp or NativeInput.SystemKeyUp) ||
-            (_applicationWindow != 0 && NativeInput.GetForegroundWindow() == _applicationWindow))
+        if (code < 0 ||
+            msg is not (NativeInput.KeyDown or NativeInput.SystemKeyDown or NativeInput.KeyUp or NativeInput.SystemKeyUp))
             return NativeInput.CallNextHookEx(_keyboardHook, code, message, data);
 
         var info = Marshal.PtrToStructure<NativeInput.KeyboardHookData>(data);
@@ -348,18 +533,26 @@ public sealed class InputRemappingService : IDisposable
         if (key is 0x77 or 0x78)
             return NativeInput.CallNextHookEx(_keyboardHook, code, message, data);
 
+        var down = msg is NativeInput.KeyDown or NativeInput.SystemKeyDown;
+        var inputId = "key:" + key;
+        if (!down && StopRapidClicks(inputId))
+            return 1;
+        if (down && _heldInputs.IsHeld(inputId))
+            return 1;
+        if (Volatile.Read(ref _enabled) == 0)
+            return NativeInput.CallNextHookEx(_keyboardHook, code, message, data);
+
         var config = Volatile.Read(ref _configuration);
         if (!config.Current.KeyboardBindings.TryGetValue(key, out var action) || action == BindAction.Default)
             return NativeInput.CallNextHookEx(_keyboardHook, code, message, data);
+        if (action != BindAction.FireHold && _applicationWindow != 0 &&
+            NativeInput.GetForegroundWindow() == _applicationWindow)
+            return NativeInput.CallNextHookEx(_keyboardHook, code, message, data);
 
-        var down = msg is NativeInput.KeyDown or NativeInput.SystemKeyDown;
-        var inputId = "key:" + key;
         if (action == BindAction.FireHold)
         {
             if (down)
-                StartRapidClicks(inputId, config.Current.FireDelayMs);
-            else
-                StopRapidClicks(inputId);
+                StartRapidClicks(inputId, config.Current.FireDelayMs, config);
         }
         else if (down && action != BindAction.Disabled)
         {
@@ -367,6 +560,13 @@ public sealed class InputRemappingService : IDisposable
         }
 
         return 1;
+    }
+
+    private void DisableAfterHookFailure(Exception error)
+    {
+        Volatile.Write(ref _enabled, 0);
+        CancelRapidClicks(clearHeldInputs: true);
+        Error?.Invoke(error);
     }
 
     private static (MouseButtonId? Button, bool Down) GetMouseButton(int message, uint data)
@@ -397,30 +597,37 @@ public sealed class InputRemappingService : IDisposable
         });
     }
 
-    private void StartRapidClicks(string inputId, int delayMs)
+    private void StartRapidClicks(string inputId, int delayMs, BindConfig config)
     {
-        var cancellation = new CancellationTokenSource();
+        CancellationTokenSource cancellation;
         lock (_rapidClicksGate)
         {
-            if (!_rapidClicks.TryAdd(inputId, cancellation))
-            {
-                cancellation.Dispose();
+            if (Volatile.Read(ref _enabled) == 0 ||
+                !ReferenceEquals(config, Volatile.Read(ref _configuration)))
                 return;
-            }
+            if (!_heldInputs.TryPress(inputId))
+                return;
+            cancellation = new CancellationTokenSource();
+            _rapidClicks[inputId] = cancellation;
         }
 
-        _ = RunRapidClicksAsync(inputId, delayMs, cancellation);
+        _ = Task.Run(() => RunRapidClicksAsync(inputId, delayMs, cancellation));
     }
 
     private async Task RunRapidClicksAsync(string inputId, int delayMs, CancellationTokenSource cancellation)
     {
         var token = cancellation.Token;
+        var reportedResult = false;
         try
         {
             while (!token.IsCancellationRequested && Volatile.Read(ref _enabled) != 0)
             {
                 var sent = NativeInput.SendMouseClick(NativeInput.LeftMouseDown, NativeInput.LeftMouseUp, 0);
-                InputSent?.Invoke(sent);
+                if (!reportedResult || !sent)
+                {
+                    InputSent?.Invoke(sent);
+                    reportedResult = true;
+                }
                 if (!sent)
                     break;
                 await Task.Delay(Math.Clamp(delayMs, 1, 250), token).ConfigureAwait(false);
@@ -429,30 +636,38 @@ public sealed class InputRemappingService : IDisposable
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
         }
+        catch (Exception ex)
+        {
+            Error?.Invoke(ex);
+        }
         finally
         {
             lock (_rapidClicksGate)
             {
                 if (_rapidClicks.TryGetValue(inputId, out var current) && ReferenceEquals(current, cancellation))
-                    _rapidClicks.TryRemove(inputId, out _);
+                    _rapidClicks.Remove(inputId);
                 cancellation.Dispose();
             }
         }
     }
 
-    private void StopRapidClicks(string inputId)
+    private bool StopRapidClicks(string inputId)
     {
         lock (_rapidClicksGate)
         {
-            if (_rapidClicks.TryRemove(inputId, out var cancellation))
+            var wasHeld = _heldInputs.Release(inputId);
+            if (_rapidClicks.Remove(inputId, out var cancellation))
                 cancellation.Cancel();
+            return wasHeld;
         }
     }
 
-    private void StopRapidClicks()
+    private void CancelRapidClicks(bool clearHeldInputs)
     {
         lock (_rapidClicksGate)
         {
+            if (clearHeldInputs)
+                _heldInputs.Clear();
             foreach (var cancellation in _rapidClicks.Values)
                 cancellation.Cancel();
             _rapidClicks.Clear();
@@ -538,5 +753,35 @@ public sealed class InputRemappingService : IDisposable
                 await Task.Delay(delay).ConfigureAwait(false);
         }
         return true;
+    }
+}
+
+internal sealed class HeldInputState
+{
+    private readonly object _gate = new();
+    private readonly HashSet<string> _heldInputs = [];
+
+    internal bool TryPress(string inputId)
+    {
+        lock (_gate)
+            return _heldInputs.Add(inputId);
+    }
+
+    internal bool IsHeld(string inputId)
+    {
+        lock (_gate)
+            return _heldInputs.Contains(inputId);
+    }
+
+    internal bool Release(string inputId)
+    {
+        lock (_gate)
+            return _heldInputs.Remove(inputId);
+    }
+
+    internal void Clear()
+    {
+        lock (_gate)
+            _heldInputs.Clear();
     }
 }

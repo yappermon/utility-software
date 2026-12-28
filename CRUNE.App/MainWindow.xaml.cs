@@ -29,8 +29,9 @@ public sealed partial class MainWindow : Window
         _windowController.ExitRequested += ExitApplication;
         _windowController.ErrorReported += message => _viewModel.SetStatus(message);
         _input.InputSent += sent => DispatcherQueue.TryEnqueue(() => _viewModel.ReportInputResult(sent));
+        _input.Error += error => DispatcherQueue.TryEnqueue(() => _viewModel.SetStatus(error.Message));
 
-        _viewModel.InitializeInput(WindowInterop.GetHandle(this));
+        _ = InitializeInputAsync();
 
         try
         {
@@ -59,6 +60,12 @@ public sealed partial class MainWindow : Window
                 : (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["BorderBrush"];
         }
         ContentFrame.Navigate(page, _viewModel);
+    }
+
+    private async Task InitializeInputAsync()
+    {
+        await _viewModel.InitializeInputAsync(WindowInterop.GetHandle(this));
+        _windowController.SetEnabledStatus(_viewModel.IsEnabled);
     }
 
     private void MouseNav_Click(object sender, RoutedEventArgs e) =>
@@ -105,15 +112,15 @@ public sealed partial class MainWindow : Window
         storyboard.Begin();
     }
 
-    private void EnabledSwitch_Toggled(object sender, RoutedEventArgs e)
+    private async void EnabledSwitch_Toggled(object sender, RoutedEventArgs e)
     {
-        _viewModel.SetEnabled(EnabledSwitch.IsOn);
+        await _viewModel.SetEnabledAsync(EnabledSwitch.IsOn);
         _windowController.SetEnabledStatus(_viewModel.IsEnabled);
     }
 
-    private void ToggleEnabled()
+    private async void ToggleEnabled()
     {
-        _viewModel.SetEnabled(!_viewModel.IsEnabled);
+        await _viewModel.SetEnabledAsync(!_viewModel.IsEnabled);
         _windowController.SetEnabledStatus(_viewModel.IsEnabled);
     }
 
@@ -126,13 +133,16 @@ public sealed partial class MainWindow : Window
         Close();
     }
 
-    private void MainWindow_Closed(object sender, WindowEventArgs args)
+    private async void MainWindow_Closed(object sender, WindowEventArgs args)
     {
-        if (_viewModel.IsEnabled)
-            _viewModel.SetEnabled(false);
-
         var errors = new List<Exception>();
-        try { _input.Dispose(); }
+        try
+        {
+            if (_viewModel.IsEnabled)
+                await _viewModel.SetEnabledAsync(false);
+        }
+        catch (Exception ex) { errors.Add(ex); }
+        try { await _input.DisposeAsync(); }
         catch (Exception ex) { errors.Add(ex); }
         try { _windowController.Dispose(); }
         catch (Exception ex) { errors.Add(ex); }
