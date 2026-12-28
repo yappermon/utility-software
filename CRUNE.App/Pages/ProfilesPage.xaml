@@ -1,0 +1,79 @@
+<Page
+    x:Class="CRUNE.App.Pages.ProfilesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{StaticResource CanvasBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="18" Margin="28,22,28,28" MaxWidth="920" HorizontalAlignment="Left">
+            <StackPanel Spacing="6">
+                <TextBlock Text="Profiles &amp; device" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Text="Switch saved input maps, create or remove a profile slot, and review device compatibility."
+                           Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Saved profiles" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                        <TextBlock Text="Four fixed slots preserve compatibility with the V7 profiles.ini format. Remove a profile to free a slot."
+                                   Foreground="{StaticResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding ProfileSlots}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsWrapGrid MaximumRowsOrColumns="2" Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource ElevatedSurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,10,10" Width="330">
+                                    <StackPanel Spacing="10">
+                                        <Grid>
+                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource TextBrush}"
+                                                       FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding StatusLabel}" HorizontalAlignment="Right" FontSize="9"
+                                                       CharacterSpacing="80" Foreground="{StaticResource PrimaryBrush}" />
+                                        </Grid>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button Content="Use profile" Style="{StaticResource QuietButtonStyle}"
+                                                    Command="{Binding SelectCommand}" />
+                                            <Button Content="Remove" Style="{StaticResource QuietButtonStyle}"
+                                                    IsEnabled="{Binding CanRemove}" Tag="{Binding Index}"
+                                                    Click="RemoveProfile_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ProfileName" PlaceholderText="New profile name" />
+                        <Button Grid.Column="1" Content="Create profile" Style="{StaticResource PrimaryButtonStyle}"
+                                Click="CreateProfile_Click" />
+                    </Grid>
+                    <Button Content="Reset active profile" Style="{StaticResource QuietButtonStyle}"
+                            HorizontalAlignment="Left" Command="{Binding ResetProfileCommand}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Device &amp; settings" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                    <TextBlock Text="Keyboard remapping uses standard Windows keyboard input. Cosmic Byte Vanth RGB or firmware controls are not available."
+                               Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="Mouse vendor software, when installed:" Foreground="{StaticResource TextBrush}" FontWeight="SemiBold" />
+                    <Button Content="Open Kreo Harpy software" Style="{StaticResource QuietButtonStyle}"
+                            HorizontalAlignment="Left" Click="OpenKreo_Click" />
+                    <TextBlock Text="Settings file:" Foreground="{StaticResource TextBrush}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding SettingsPath}" Foreground="{StaticResource MutedTextBrush}"
+                               TextWrapping="Wrap" FontSize="11" />
+                    <TextBlock Text="V8 keeps the existing profiles.ini path and format. A malformed setting is skipped with a visible warning; file access errors are reported in the status panel."
+                               Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap" FontSize="11" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

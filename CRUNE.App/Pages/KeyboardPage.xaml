@@ -1,0 +1,60 @@
+<Page
+    x:Class="CRUNE.App.Pages.KeyboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="True"
+    KeyDown="Page_KeyDown"
+    Background="{StaticResource CanvasBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="18" Margin="28,22,28,28" MaxWidth="920" HorizontalAlignment="Left">
+            <StackPanel Spacing="6">
+                <TextBlock Text="Keyboard &amp; macros" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Text="Bind a key to an action, find existing bindings, or remove one. F8 and F9 are reserved."
+                           Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="16">
+                    <Grid ColumnSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Content="Add key binding" Style="{StaticResource PrimaryButtonStyle}"
+                                Click="AddKey_Click" />
+                        <TextBlock Grid.Column="1" Text="{Binding KeyCaptureText}" VerticalAlignment="Center"
+                                   Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap" />
+                    </Grid>
+                    <TextBox PlaceholderText="Search key or action..." Text="{Binding KeyboardSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <ItemsControl ItemsSource="{Binding KeyboardBindings}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource ElevatedSurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="13" Padding="12" Margin="0,0,0,8">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="100" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="90" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Background="{StaticResource CanvasBrush}" CornerRadius="9" Padding="10,7"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding KeyName}" Foreground="{StaticResource PrimaryBrush}"
+                                                       FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                        </Border>
+                                        <ComboBox Grid.Column="1" ItemsSource="{Binding Actions}" DisplayMemberPath="Title"
+                                                  SelectedValuePath="Action" SelectedValue="{Binding Action, Mode=TwoWay}"
+                                                  MinHeight="40" />
+                                        <Button Grid.Column="2" Content="Remove" Style="{StaticResource QuietButtonStyle}"
+                                                Command="{Binding RemoveCommand}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="No matching bindings? Add a key above, then select its action. Selecting Default removes a keyboard binding."
+                               Foreground="{StaticResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
