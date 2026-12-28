@@ -1,0 +1,56 @@
+<Page
+    x:Class="CRUNE.App.Pages.OverviewPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    NavigationCacheMode="Required"
+    Background="{ThemeResource CanvasBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="32,26,32,32"
+              MaxWidth="1120"
+              HorizontalAlignment="Stretch">
+            <StackPanel Spacing="20">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Overview" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="CRUNE input remapping at a glance."
+                               Style="{StaticResource PageDescriptionStyle}" />
+                </StackPanel>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="16">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Current workspace" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="The active profile and remapping state for this session."
+                                       Style="{StaticResource CaptionTextStyle}" />
+                        </StackPanel>
+
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource SubtleCardStyle}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Remapping" Style="{StaticResource CaptionTextStyle}" />
+                                    <TextBlock Text="{Binding RemapStateText}" Style="{StaticResource CardTitleStyle}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1" Style="{StaticResource SubtleCardStyle}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Active profile" Style="{StaticResource CaptionTextStyle}" />
+                                    <TextBlock Text="{Binding ActiveProfileName}"
+                                               Style="{StaticResource CardTitleStyle}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Text="Use the navigation to manage mouse bindings, keyboard bindings, profiles, and Windows pointer settings."
+                                   Style="{StaticResource CaptionTextStyle}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>

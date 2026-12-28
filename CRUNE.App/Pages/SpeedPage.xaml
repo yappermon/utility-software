@@ -2,6 +2,7 @@
     x:Class="CRUNE.App.Pages.SpeedPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    NavigationCacheMode="Required"
     Background="{StaticResource CanvasBrush}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="18" Margin="28,22,28,28" MaxWidth="920" HorizontalAlignment="Left">

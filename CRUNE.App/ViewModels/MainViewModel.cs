@@ -94,6 +94,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     public bool IsEnabled => _config.Enabled;
+    public bool RemapEnabled => _config.Enabled;
+    public string RemapStateText => IsEnabled ? "Active" : "Paused";
 
     public bool IsCapturingKey
     {
@@ -264,6 +266,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 SaveConfiguration();
                 Status = ex.Message;
                 OnPropertyChanged(nameof(IsEnabled));
+                OnPropertyChanged(nameof(RemapEnabled));
+                OnPropertyChanged(nameof(RemapStateText));
             }
         }
         finally
@@ -312,6 +316,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
             SaveConfiguration();
             OnPropertyChanged(nameof(IsEnabled));
+            OnPropertyChanged(nameof(RemapEnabled));
+            OnPropertyChanged(nameof(RemapStateText));
         }
         finally
         {

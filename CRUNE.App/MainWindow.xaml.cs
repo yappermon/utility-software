@@ -1,35 +1,61 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using CRUNE.App.ViewModels;
 using CRUNE.App.Windows;
 using CRUNE.Core.Input;
+using Microsoft.UI;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
+using Windows.Graphics;
+using Windows.UI;
 
 namespace CRUNE.App;
 
 public sealed partial class MainWindow : Window
 {
+    private const double ExpandedSidebarWidth = 228;
+    private const double CollapsedSidebarWidth = 64;
+
     private readonly InputRemappingService _input = new();
     private readonly MainViewModel _viewModel;
     private readonly WindowController _windowController;
-    private readonly TextBlock[] _sidebarLabels;
+    private readonly (RadioButton Button, TextBlock Label, Grid Content)[] _navItems;
+    private NavigationSection _currentSection = NavigationSection.Overview;
     private bool _sidebarExpanded = true;
+    private bool _navigationReady;
     private bool _closedByExit;
+    private bool _customTitleBarActive;
 
     public MainWindow()
     {
         InitializeComponent();
+
+        _navItems =
+        [
+            (OverviewNav, OverviewNavLabel, OverviewNavContent),
+            (MouseNav, MouseNavLabel, MouseNavContent),
+            (KeyboardNav, KeyboardNavLabel, KeyboardNavContent),
+            (ProfilesNav, ProfilesNavLabel, ProfilesNavContent),
+            (SettingsNav, SettingsNavLabel, SettingsNavContent)
+        ];
+
+        _windowController = new WindowController(WindowInterop.GetHandle(this));
         _viewModel = new MainViewModel(_input);
         RootLayout.DataContext = _viewModel;
-        _sidebarLabels = [BrandName, BrandVersion, NavHeading, MouseNavText, KeyboardNavText, CameraNavText, SpeedNavText, ProfilesNavText];
-        _windowController = new WindowController(WindowInterop.GetHandle(this));
+
         _windowController.ToggleRequested += ToggleEnabled;
         _windowController.RestoreRequested += ShowWindow;
         _windowController.ExitRequested += ExitApplication;
         _windowController.ErrorReported += message => _viewModel.SetStatus(message);
         _input.InputSent += sent => DispatcherQueue.TryEnqueue(() => _viewModel.ReportInputResult(sent));
         _input.Error += error => DispatcherQueue.TryEnqueue(() => _viewModel.SetStatus(error.Message));
+        Closed += MainWindow_Closed;
+        RootLayout.SizeChanged += RootLayout_SizeChanged;
+
+        ConfigureWindow();
 
         _ = InitializeInputAsync();
 
@@ -43,73 +69,174 @@ public sealed partial class MainWindow : Window
         }
 
         _windowController.SetEnabledStatus(_viewModel.IsEnabled);
-        Closed += MainWindow_Closed;
-        NavigateTo(typeof(Pages.MousePage), "Mouse buttons", MouseNav);
+
+        _navigationReady = true;
+        NavigateTo(NavigationSection.Overview);
     }
 
-    private void NavigateTo(Type page, string title, Button navigationButton)
+    private void ConfigureWindow()
     {
-        PageTitle.Text = title;
-        foreach (var button in new[] { MouseNav, KeyboardNav, CameraNav, SpeedNav, ProfilesNav })
+        try
         {
-            button.Background = (button == navigationButton)
-                ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ActiveNavBrush"]
-                : (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ElevatedSurfaceBrush"];
-            button.BorderBrush = (button == navigationButton)
-                ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["PrimaryBrush"]
-                : (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["BorderBrush"];
+            var displayArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+            if (displayArea is not null)
+            {
+                var workArea = displayArea.WorkArea;
+                var width = Math.Min(1240, workArea.Width);
+                var height = Math.Min(800, workArea.Height);
+                var x = workArea.X + Math.Max(0, (workArea.Width - width) / 2);
+                var y = workArea.Y + Math.Max(0, (workArea.Height - height) / 2);
+                AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
+            }
         }
-        ContentFrame.Navigate(page, _viewModel);
+        catch (Exception ex) when (ex is COMException or InvalidOperationException)
+        {
+            // Keep the system-provided size and position when the display area is unavailable.
+        }
+
+        try
+        {
+            if (AppWindowTitleBar.IsCustomizationSupported())
+            {
+                ExtendsContentIntoTitleBar = true;
+                SetTitleBar(AppTitleBar);
+                _customTitleBarActive = true;
+                ApplyTitleBarColors();
+            }
+            else
+            {
+                UseNativeTitleBar();
+            }
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException)
+        {
+            UseNativeTitleBar();
+        }
+    }
+
+    private void RootLayout_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        UpdateFooterLayout(e.NewSize.Width);
+
+    private void UpdateFooterLayout(double width)
+    {
+        FooterStatusMessage.Visibility = width >= 820 ? Visibility.Visible : Visibility.Collapsed;
+        FooterShortcuts.Visibility = width >= 720 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UseNativeTitleBar()
+    {
+        _customTitleBarActive = false;
+        ExtendsContentIntoTitleBar = false;
+        AppTitleBar.Visibility = Visibility.Collapsed;
+        TitleBarRow.Height = new GridLength(0);
+    }
+
+    private void ApplyTitleBarColors()
+    {
+        if (!_customTitleBarActive) return;
+
+        var titleBar = AppWindow.TitleBar;
+        titleBar.ButtonBackgroundColor = Colors.Transparent;
+        titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+        titleBar.ButtonHoverBackgroundColor = GetColor("SurfaceHoverColor");
+        titleBar.ButtonPressedBackgroundColor = GetColor("SurfaceRaisedColor");
+        titleBar.ButtonForegroundColor = GetColor("TextSecondaryColor");
+        titleBar.ButtonHoverForegroundColor = GetColor("TextPrimaryColor");
+        titleBar.ButtonPressedForegroundColor = GetColor("TextPrimaryColor");
+        titleBar.ButtonInactiveForegroundColor = GetColor("TextTertiaryColor");
+    }
+
+    private static Color GetColor(string key)
+    {
+        var value = Application.Current.Resources[key];
+        return value is Color color ? color : Colors.Transparent;
+    }
+
+    private void NavItem_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!_navigationReady || sender is not RadioButton { Tag: string tag } ||
+            !Enum.TryParse(tag, out NavigationSection section))
+            return;
+
+        NavigateTo(section);
+    }
+
+    private void NavigateTo(NavigationSection section)
+    {
+        if (_currentSection == section && ContentFrame.Content is not null)
+        {
+            SelectNavItem(section);
+            return;
+        }
+
+        _currentSection = section;
+        SelectNavItem(section);
+        ContentFrame.Navigate(PageTypeFor(section), _viewModel, new EntranceNavigationTransitionInfo());
+    }
+
+    private void SelectNavItem(NavigationSection section)
+    {
+        foreach (var item in _navItems)
+            item.Button.IsChecked = string.Equals(item.Button.Tag as string, section.ToString(), StringComparison.Ordinal);
+    }
+
+    private static Type PageTypeFor(NavigationSection section) => section switch
+    {
+        NavigationSection.Overview => typeof(Pages.OverviewPage),
+        NavigationSection.Mouse => typeof(Pages.MousePage),
+        NavigationSection.Keyboard => typeof(Pages.KeyboardPage),
+        NavigationSection.Profiles => typeof(Pages.ProfilesPage),
+        // The existing Windows pointer settings remain reachable until Milestone 7 adds the full Settings page.
+        NavigationSection.Settings => typeof(Pages.SpeedPage),
+        _ => typeof(Pages.OverviewPage)
+    };
+
+    private void CollapseButton_Click(object sender, RoutedEventArgs e) =>
+        SetSidebarExpanded(!_sidebarExpanded);
+
+    private void SetSidebarExpanded(bool expanded)
+    {
+        _sidebarExpanded = expanded;
+
+        foreach (var (button, label, content) in _navItems)
+        {
+            label.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+            content.HorizontalAlignment = expanded ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
+            button.Padding = expanded ? new Thickness(12, 0, 12, 0) : new Thickness(0);
+            button.HorizontalContentAlignment = expanded ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
+            ToolTipService.SetToolTip(button, expanded ? null : button.Tag as string);
+        }
+
+        WorkspaceLabel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+
+        if (expanded)
+        {
+            SidebarHeader.Margin = new Thickness(14, 4, 10, 0);
+            Grid.SetColumn(CollapseButton, 1);
+            Grid.SetColumnSpan(CollapseButton, 1);
+            CollapseButton.HorizontalAlignment = HorizontalAlignment.Right;
+            CollapseIcon.Glyph = "\uE76B";
+        }
+        else
+        {
+            SidebarHeader.Margin = new Thickness(0, 4, 0, 0);
+            Grid.SetColumn(CollapseButton, 0);
+            Grid.SetColumnSpan(CollapseButton, 2);
+            CollapseButton.HorizontalAlignment = HorizontalAlignment.Center;
+            CollapseIcon.Glyph = "\uE76C";
+        }
+
+        var labelText = expanded ? "Collapse sidebar" : "Expand sidebar";
+        ToolTipService.SetToolTip(CollapseButton, labelText);
+        AutomationProperties.SetName(CollapseButton, labelText);
+
+        SidebarHost.Width = expanded ? ExpandedSidebarWidth : CollapsedSidebarWidth;
     }
 
     private async Task InitializeInputAsync()
     {
         await _viewModel.InitializeInputAsync(WindowInterop.GetHandle(this));
         _windowController.SetEnabledStatus(_viewModel.IsEnabled);
-    }
-
-    private void MouseNav_Click(object sender, RoutedEventArgs e) =>
-        NavigateTo(typeof(Pages.MousePage), "Mouse buttons", MouseNav);
-
-    private void KeyboardNav_Click(object sender, RoutedEventArgs e) =>
-        NavigateTo(typeof(Pages.KeyboardPage), "Keyboard & macros", KeyboardNav);
-
-    private void CameraNav_Click(object sender, RoutedEventArgs e) =>
-        NavigateTo(typeof(Pages.CameraPage), "Camera flick", CameraNav);
-
-    private void SpeedNav_Click(object sender, RoutedEventArgs e) =>
-        NavigateTo(typeof(Pages.SpeedPage), "Speed & scroll", SpeedNav);
-
-    private void ProfilesNav_Click(object sender, RoutedEventArgs e) =>
-        NavigateTo(typeof(Pages.ProfilesPage), "Profiles & device", ProfilesNav);
-
-    private void CollapseButton_Click(object sender, RoutedEventArgs e)
-    {
-        _sidebarExpanded = !_sidebarExpanded;
-        var animation = new DoubleAnimation
-        {
-            From = SidebarHost.Width,
-            To = _sidebarExpanded ? 238 : 104,
-            Duration = TimeSpan.FromMilliseconds(190),
-            EnableDependentAnimation = true
-        };
-        var storyboard = new Storyboard();
-        Storyboard.SetTarget(animation, SidebarHost);
-        Storyboard.SetTargetProperty(animation, "Width");
-        storyboard.Children.Add(animation);
-        if (!_sidebarExpanded)
-        {
-            _sidebarLabels.ToList().ForEach(label => label.Visibility = Visibility.Collapsed);
-            StatusCard.Visibility = Visibility.Collapsed;
-            ToolTipService.SetToolTip(CollapseButton, "Expand navigation");
-        }
-        else
-        {
-            _sidebarLabels.ToList().ForEach(label => label.Visibility = Visibility.Visible);
-            StatusCard.Visibility = Visibility.Visible;
-            ToolTipService.SetToolTip(CollapseButton, "Collapse navigation");
-        }
-        storyboard.Begin();
     }
 
     private async void EnabledSwitch_Toggled(object sender, RoutedEventArgs e)
@@ -151,4 +278,13 @@ public sealed partial class MainWindow : Window
             WindowInterop.ShowMessage(string.Join(Environment.NewLine, errors.Select(error => error.Message)),
                 _closedByExit ? "CRUNE shutdown warning" : "CRUNE cleanup warning", warning: true);
     }
+}
+
+internal enum NavigationSection
+{
+    Overview,
+    Mouse,
+    Keyboard,
+    Profiles,
+    Settings
 }

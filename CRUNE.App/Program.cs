@@ -16,10 +16,10 @@ internal static class Program
         _singleInstance = new Mutex(true, "CRUNEV8SingleInstanceMutex", out var createdNew);
         if (!createdNew)
         {
-            if (!WindowInterop.TryRestoreExisting("CRUNE V8"))
+            if (!WindowInterop.TryRestoreExisting("CRUNE V9"))
                 WindowInterop.ShowMessage(
-                    "CRUNE V8 is already running. Use its system-tray icon to reopen the window.",
-                    "CRUNE V8");
+                    "CRUNE V9 is already running. Use its system-tray icon to reopen the window.",
+                    "CRUNE V9");
             _singleInstance.Dispose();
             return;
         }

@@ -37,6 +37,7 @@ public sealed partial class ProfilesPage : Page
             PrimaryButtonText = "Remove profile",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close,
+            RequestedTheme = ActualTheme,
             XamlRoot = XamlRoot
         };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)

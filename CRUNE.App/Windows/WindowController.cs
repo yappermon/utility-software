@@ -48,7 +48,7 @@ internal sealed class WindowController : IDisposable
     private bool _visible = true;
     private bool _disposed;
     private bool _enabled;
-    private string _tooltip = "CRUNE V8";
+    private string _tooltip = "CRUNE V9";
 
     public WindowController(nint window)
     {
@@ -97,8 +97,8 @@ internal sealed class WindowController : IDisposable
     {
         _enabled = enabled;
         _tooltip = enabled
-            ? "CRUNE V8 - ACTIVE | F8 pauses | F9 opens"
-            : "CRUNE V8 - PAUSED | F8 resumes | F9 opens";
+            ? "CRUNE V9 - ACTIVE | F8 pauses | F9 opens"
+            : "CRUNE V9 - PAUSED | F8 resumes | F9 opens";
         ModifyTray(NotifyTipFlag, null, null);
     }
 
@@ -215,7 +215,7 @@ internal sealed class WindowController : IDisposable
 
         try
         {
-            EnsureMenuItem(AppendMenu(menu, PopupString, MenuOpen, "Open CRUNE V8"), "open");
+            EnsureMenuItem(AppendMenu(menu, PopupString, MenuOpen, "Open CRUNE V9"), "open");
             EnsureMenuItem(AppendMenu(menu, PopupString, MenuToggle,
                 _enabled ? "Pause remapping (F8)" : "Resume remapping (F8)"), "toggle");
             EnsureMenuItem(AppendMenu(menu, PopupSeparator, 0, null), "separator");
