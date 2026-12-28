@@ -349,6 +349,9 @@ Verified fallback candidate:
 
 Branches and upload:
 - Starting branch: `v9-ui-redesign`; starting HEAD: `a0ec17bcb9233842992ea92d08910f0401e2e352`.
-- M3 WIP checkpoint commit: `a37ffc5f39bcf9b04d565933177722c30944ccad`; it preserves the M3 work, diagnostic instrumentation, exact resource fix, and this blocker evidence.
-- `v9-m3-wip-backup` is the M3 WIP branch; `v9-stable` is based on the verified M2 source commit. GitHub push and remote ref verification status must be updated after those operations.
+- M3 WIP checkpoint commit: `a37ffc5f39bcf9b04d565933177722c30944ccad`; it preserves the M3 work, diagnostic instrumentation, exact resource fix, and blocker evidence.
+- `v9-m3-wip-backup` preserves the unfinished M3 tree. `v9-stable` uses M2 source commit `a0ec17bcb9233842992ea92d08910f0401e2e352` plus documentation-only commits.
+- Both branches were pushed non-force to `origin` and verified with `git ls-remote --heads`.
+- `v9-stable`: https://github.com/yappermon/utility-software/tree/v9-stable
+- `v9-m3-wip-backup`: https://github.com/yappermon/utility-software/tree/v9-m3-wip-backup
 - No claim is made that M3 is complete or that its Settings page is stable.

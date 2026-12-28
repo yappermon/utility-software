@@ -44,9 +44,11 @@ The M3 Debug launch reached initial Overview after the `NavSelectedBrush` additi
 
 ## Branches and upload
 
-- Stable branch: `v9-stable`, based on source commit `a0ec17bcb9233842992ea92d08910f0401e2e352`.
+- Stable branch: `v9-stable`, based on source commit `a0ec17bcb9233842992ea92d08910f0401e2e352`, with documentation-only commits after that source.
 - M3 backup branch: `v9-m3-wip-backup`, containing the unfinished M3 work and diagnostics.
-- GitHub links and remote-ref verification must be recorded only after the non-force pushes complete.
+- Both branches were pushed non-force to `origin` and verified with `git ls-remote --heads`.
+- Stable: https://github.com/yappermon/utility-software/tree/v9-stable
+- M3 backup: https://github.com/yappermon/utility-software/tree/v9-m3-wip-backup
 - M3 remains incomplete; no Milestone 4 work is included.
 
 ## Remaining limitations
