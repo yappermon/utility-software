@@ -2,7 +2,7 @@
 
 ## Status
 
-**Milestone 5 (Warm Liquid Glass identity, stability audit, release verification, and handoff) is complete in the working tree. Milestone 4 and Milestone 5 remain uncommitted and unpushed pending explicit approval.**
+**Milestone 5 (Warm Liquid Glass identity, stability audit, release verification, and handoff) is complete. Historical checkpoint written before the combined M4/M5 commit; the final work was committed in `1ba1431` and released as `v9.0.0`. See `Documentation/V9_STABLE_RELEASE.md` for final release status.**
 
 No commit, push, reset, revert, clean, or branch switch was performed during M5. No backend rewrite, new dependency, or new project was added.
 
@@ -94,7 +94,7 @@ Script: `scripts/verification/m5-stability-audit.ps1` — **19/19 passed**; log 
 - Repeated startup/shutdown (3 cycles): succeed; no leftover CRUNE process.
 - No new CRUNE crash dump during audit.
 - Additional ad-hoc F8 stress check: 20/20 rapid pause/resume toggles persisted in 29–66 ms each. One earlier transient audit failure on the second F8 toggle did not reproduce in stress or reruns; full audit passed 19/19.
-- Test-script corrections made during the audit (outside repo): use `PostMessage(WM_HOTKEY)` for hotkeys; treat missing `profiles.ini` as default `Enabled=true`; allow CRLF in `ActiveProfileIndex` regex. No app assertions were weakened.
+- Test-script corrections made during the audit (the scripts are now tracked under `scripts/verification/`): use `PostMessage(WM_HOTKEY)` for hotkeys; treat missing `profiles.ini` as default `Enabled=true`; allow CRLF in `ActiveProfileIndex` regex. No app assertions were weakened.
 
 ### Screenshot review
 

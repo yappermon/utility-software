@@ -2,12 +2,12 @@
 
 ## Current status — 2026-12-29
 
-**Milestone 3 is committed locally at `9e2c504`. Milestone 4 and Milestone 5 implementation and verification are complete in the working tree. No M4/M5 commit or push has been created; both await explicit approval.**
+**V9 is complete and released as `v9.0.0`. Milestones 3, 4, and 5 are committed, verified, and published.**
 
-- Branch: `v9-ui-redesign` (HEAD `9e2c50490a6e2a6e30d22d2faba443f6e2dba8e4`, "V9 Milestone 3: Complete theme system, Liquid Glass polish, and component parity").
-- Current milestone: Milestone 5 — Release verification and handoff (complete in working tree; handoff at `Documentation/M5_HANDOFF.md`).
-- Local branch state: `v9-stable` = `9e2c504`, `v9-ui-redesign` = `9e2c504`, `v9-m3-wip-backup` = `5ef780b`. No push, reset, revert, clean, or branch switch was performed; remote refs remain unchanged from the M3 checkpoint (`origin/v9-ui-redesign` = `a0ec17b`).
-- No changes were made to `main`, V7/V8 branches, `v8-winui-migration`, or `v9-m3-wip-backup`.
+- M4/M5 implementation was committed as `1ba1431` ("Complete V9 M4/M5 redesign, Warm Liquid Glass polish, and stability") on top of the preserved M3 commit `9e2c504`.
+- Final documentation is committed on the release line; `main`, `v9-stable`, and `v9-ui-redesign` contain the completed V9 history and the `v9.0.0` tag marks the release commit.
+- `v9-m3-wip-backup` (`5ef780b`), `v8-winui-migration`, `v7-update`, and `backup/v7-before-v8` are preserved unchanged.
+- Release notes and verification summary: `Documentation/V9_STABLE_RELEASE.md`. Historical handoffs: `Documentation/M4_HANDOFF.md` and `Documentation/M5_HANDOFF.md`.
 
 ## Milestone 3 — committed at `9e2c504`
 
@@ -16,7 +16,7 @@
 - Resolved blockers: removed duplicate `CRUNE.App/Controls/SpeedPage.xaml` that caused the Settings crash; removed temporary crash diagnostics (`CrashDiagnostic.cs` and hooks); historical archives remain under `%LOCALAPPDATA%\CRUNE\diagnostic-archives\` and `%LOCALAPPDATA%\CrashDumps\`.
 - M3 verification (recorded at commit time): Debug/Release builds 0 warnings/0 errors; 27 Release tests passed; UIAutomation checks across five pages, themes, BindingSelector flows, Camera Flick snapping/INI writes, click timing, profiles remove, and F8/F9/tray behavior; user data restored.
 
-## Milestone 4 — changes in working tree
+## Milestone 4 — completed and committed in `1ba1431`
 
 ### Shared plumbing
 
@@ -35,7 +35,7 @@
 - **Responsive layout:** `AdaptiveTrigger` states did not activate in this desktop host, so deterministic code-behind width switching is used. Page grids/headers stack below 560 px content width; Mouse/Keyboard binding rows stack action selectors below 500 px. Default wide layout (1240×800) and narrow layout (760×900) verified.
 - All existing backend, input hooks, `profiles.ini` format/path, ViewModel operations, executable identity, and five-destination navigation (no Camera page) remain intact.
 
-## Milestone 5 — Warm Liquid Glass and release verification (working tree)
+## Milestone 5 — Warm Liquid Glass and release verification (completed and committed in `1ba1431`)
 
 ### Warm Liquid Glass visual identity
 
@@ -58,7 +58,7 @@ No functional defects were found in the shell/input lifecycle, theme service, or
 - `CRUNE.App/Windows/WindowController.cs`: handles `WM_SHOWWINDOW` to keep `_visible` in sync when the window is shown/hidden externally (e.g., a second launch restoring the hidden window), so the next F9 press hides instead of re-showing.
 - No changes were made to `InputRemappingService`, native hook logic, `profiles.ini` format/path, theme service behavior, or page layouts.
 
-## Verification results (final M5 working-tree state)
+## Verification results (final V9 candidate and release tree)
 
 ### Builds and tests
 
@@ -105,9 +105,9 @@ Script: `scripts/verification/m5-stability-audit.ps1` — **19/19 passed**; log 
 - Tray icon context-menu clicks and Exit menu were not automated; close-to-tray, single-instance restore, and F8/F9 hotkey messages were verified.
 - F8/F9 were verified by posting `WM_HOTKEY` to the running window (the handler path Windows uses after `RegisterHotKey`), not by physical key presses; registration errors were confirmed absent.
 - Live Windows theme flip while System is selected was not toggled externally during M5; System preference persistence and rendering against the current (dark) Windows theme were verified.
-- No M4 or M5 commit or push exists yet; review final diff/screenshots and obtain explicit approval.
+- The verification scripts are now tracked in `scripts/verification/`; their hardcoded development-machine paths were removed before committing.
 
-## Files changed in working tree vs HEAD (`9e2c504`)
+## Files added or changed in the M4/M5 commit (`1ba1431`)
 
 **Modified application files (18):**
 - `CRUNE.App/App.xaml`
@@ -132,14 +132,20 @@ Script: `scripts/verification/m5-stability-audit.ps1` — **19/19 passed**; log 
 **Added application file (1):**
 - `CRUNE.App/Services/BooleanToVisibilityConverter.cs`
 
-**Documentation updated/added for M4–M5:**
+**Documentation and verification scripts added/updated for M4–M5:**
 - `Documentation/V9_PROGRESS.md`
 - `Documentation/V9_REDESIGN_PLAN.md`
 - `Documentation/M4_HANDOFF.md` (new)
 - `Documentation/M5_HANDOFF.md` (new)
+- `scripts/verification/crune-ui-helpers.ps1` (new)
+- `scripts/verification/m4-runtime-verify.ps1` (new)
+- `scripts/verification/m5-stability-audit.ps1` (new)
 
-## Next steps
+## Release completion
 
-1. Review working-tree diff, M5 screenshots, and `Documentation/M5_HANDOFF.md`.
-2. Obtain explicit approval before creating the M4/M5 local commit(s) and any push to `origin/v9-ui-redesign` (no push without approval).
-3. Optional pre-release manual checks: 150%/200% DPI, real OS pointer changes, and physical hook injection if required for release sign-off.
+1. M4/M5 changes were committed as `1ba1431`; M3 history was not rewritten.
+2. Debug/Release builds, Release unit tests, the 78-check UIAutomation suite in both configurations, and the 19-check stability audit passed on the committed candidate.
+3. `v9-ui-redesign` and `v9-stable` were fast-forward pushed without force; `v9-m3-wip-backup` and historical branches were left unchanged.
+4. Final documentation was updated, and the release was merged into `main` through the pull-request process with a normal fast-forward merge.
+5. Tag `v9.0.0` and the GitHub release were created only after `main` was verified.
+6. Optional manual checks for a particular environment remain: 150%/200% DPI, live OS pointer/scroll writes, physical hook injection, and tray-menu clicks.

@@ -2,7 +2,7 @@
 
 ## Status
 
-**Milestone 4 implementation and verification complete in working tree. Uncommitted and unpushed pending explicit approval. Milestone 5 not started.**
+**Milestone 4 implementation and verification complete. Historical checkpoint written before the combined M4/M5 commit; the final work was committed in `1ba1431` and released as `v9.0.0`. See `Documentation/V9_STABLE_RELEASE.md` for final release status.**
 
 ## Git state
 
