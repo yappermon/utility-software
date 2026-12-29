@@ -8,9 +8,11 @@
     KeyDown="Page_KeyDown"
     Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="32,24,32,32"
+        <Grid x:Name="KeyboardRoot"
+              Margin="32,24,32,32"
               MaxWidth="1040"
-              HorizontalAlignment="Stretch">
+              HorizontalAlignment="Stretch"
+              SizeChanged="KeyboardRoot_SizeChanged">
             <StackPanel Spacing="20">
                 <StackPanel Spacing="6">
                     <TextBlock Text="Keyboard &amp; macros" Style="{StaticResource PageTitleStyle}" />
@@ -18,21 +20,84 @@
                                Style="{StaticResource PageDescriptionStyle}" />
                 </StackPanel>
 
+                <Border Style="{StaticResource CardStyle}"
+                        Background="{ThemeResource HeroSurfaceBrush}"
+                        BorderBrush="{ThemeResource HeroStrokeBrush}">
+                    <Grid x:Name="CaptureHeaderGrid" ColumnSpacing="14" RowSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource SectionIconBadgeStyle}" Width="38" Height="38">
+                            <FontIcon Glyph="&#xE765;"
+                                      FontSize="16"
+                                      Foreground="{ThemeResource AccentBrush}" />
+                        </Border>
+                        <StackPanel x:Name="CaptureTextPanel"
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Grid.ColumnSpan="2"
+                                    Spacing="3"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="Capture a key" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="{Binding KeyCaptureText}"
+                                       Style="{StaticResource BodyTextStyle}"
+                                       Foreground="{ThemeResource TextSecondaryBrush}" />
+                        </StackPanel>
+                        <Button x:Name="AddKeyButton"
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                Grid.ColumnSpan="3"
+                                Content="Add key binding"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Center"
+                                Click="AddKey_Click" />
+                    </Grid>
+                </Border>
+
                 <Border Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="16">
-                        <Grid ColumnSpacing="14">
+                        <Grid x:Name="SavedHeaderGrid" ColumnSpacing="12" RowSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Button Content="Add key binding"
-                                    Style="{StaticResource PrimaryButtonStyle}"
-                                    Click="AddKey_Click" />
-                            <TextBlock Grid.Column="1"
-                                       Text="{Binding KeyCaptureText}"
-                                       VerticalAlignment="Center"
-                                       Style="{StaticResource BodyTextStyle}"
-                                       Foreground="{ThemeResource TextSecondaryBrush}" />
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource SectionIconBadgeStyle}">
+                                <FontIcon Glyph="&#xE8FD;"
+                                          FontSize="15"
+                                          Foreground="{ThemeResource AccentBrush}" />
+                            </Border>
+                            <StackPanel x:Name="SavedHeaderText"
+                                        Grid.Row="0"
+                                        Grid.Column="1"
+                                        Grid.ColumnSpan="2"
+                                        Spacing="3"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="Saved bindings" Style="{StaticResource SectionTitleStyle}" />
+                                <TextBlock Text="Search by key, action, or category. Selecting Default removes a keyboard binding."
+                                           Style="{StaticResource CaptionTextStyle}" />
+                            </StackPanel>
+                            <Border x:Name="SavedCountBadge"
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Left"
+                                    Style="{StaticResource StatusPillStyle}">
+                                <TextBlock Text="{Binding KeyboardBindingCountText}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="{ThemeResource AccentBrush}" />
+                            </Border>
                         </Grid>
 
                         <TextBox Style="{StaticResource AppTextBoxStyle}"
@@ -40,41 +105,79 @@
                                  Text="{Binding KeyboardSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="Search keyboard bindings" />
 
-                        <ItemsControl ItemsSource="{Binding KeyboardBindings}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource RowCardStyle}" Margin="0,0,0,10">
-                                        <Grid ColumnSpacing="12">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="108" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="96" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0"
-                                                    Style="{StaticResource KeycapBorderStyle}"
-                                                    Padding="10,7"
-                                                    VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding KeyName}"
-                                                           Foreground="{ThemeResource AccentBrush}"
-                                                           FontWeight="SemiBold"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           HorizontalAlignment="Center" />
-                                            </Border>
-                                            <controls:BindingSelector Grid.Column="1"
-                                                                      ItemsSource="{Binding Actions}"
-                                                                      SelectedAction="{Binding Action, Mode=TwoWay}" />
-                                            <Button Grid.Column="2"
-                                                    Content="Remove"
-                                                    Style="{StaticResource QuietButtonStyle}"
-                                                    Command="{Binding RemoveCommand}" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <StackPanel Visibility="{Binding HasKeyboardBindings, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <ItemsControl ItemsSource="{Binding KeyboardBindings}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource RowCardStyle}" Margin="0,0,0,10" Padding="14,12">
+                                            <Grid x:Name="KeyboardRowGrid"
+                                                  ColumnSpacing="12"
+                                                  RowSpacing="10"
+                                                  SizeChanged="KeyboardRowGrid_SizeChanged">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <Border Grid.Row="0"
+                                                        Grid.Column="0"
+                                                        Style="{StaticResource KeycapBorderStyle}"
+                                                        Width="96"
+                                                        Padding="10,8"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding KeyName}"
+                                                               Foreground="{ThemeResource AccentBrush}"
+                                                               FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               HorizontalAlignment="Center" />
+                                                </Border>
+                                                <controls:BindingSelector x:Name="KeyboardRowSelector"
+                                                                          Grid.Row="1"
+                                                                          Grid.Column="0"
+                                                                          Grid.ColumnSpan="3"
+                                                                          ItemsSource="{Binding Actions}"
+                                                                          SelectedAction="{Binding Action, Mode=TwoWay}" />
+                                                <Button x:Name="RemoveKeyButton"
+                                                        Grid.Row="0"
+                                                        Grid.Column="2"
+                                                        Content="Remove"
+                                                        Style="{StaticResource DangerQuietButtonStyle}"
+                                                        VerticalAlignment="Center"
+                                                        Command="{Binding RemoveCommand}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
 
-                        <TextBlock Text="No matching bindings? Add a key above, then select its action. Selecting Default removes a keyboard binding."
-                                   Style="{StaticResource CaptionTextStyle}" FontSize="11" />
+                        <Border Style="{StaticResource EmptyStatePanelStyle}"
+                                Visibility="{Binding HasKeyboardBindings, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
+                            <StackPanel Spacing="7"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Padding="12,8">
+                                <FontIcon Glyph="&#xE765;"
+                                          FontSize="24"
+                                          Foreground="{ThemeResource TextTertiaryBrush}"
+                                          HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding KeyboardEmptyTitle}"
+                                           Style="{StaticResource CardTitleStyle}"
+                                           TextAlignment="Center" />
+                                <TextBlock Text="{Binding KeyboardEmptyMessage}"
+                                           Style="{StaticResource CaptionTextStyle}"
+                                           TextAlignment="Center"
+                                           MaxWidth="360" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="Capture uses the active profile. Escape cancels capture; Default or Remove clears an assigned key."
+                                   Style="{StaticResource CaptionTextStyle}"
+                                   FontSize="11" />
                     </StackPanel>
                 </Border>
             </StackPanel>

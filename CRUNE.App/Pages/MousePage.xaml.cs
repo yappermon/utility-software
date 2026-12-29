@@ -17,12 +17,61 @@ public sealed partial class MousePage : Page
     private Storyboard? _advancedStoryboard;
     private bool _syncingFlickSlider;
 
-    public MousePage() => InitializeComponent();
+    public MousePage()
+    {
+        InitializeComponent();
+        Loaded += (_, _) => UpdateResponsiveLayout(MouseRoot.ActualWidth);
+    }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         DataContext = (MainViewModel)e.Parameter;
         base.OnNavigatedTo(e);
+    }
+
+    private void MouseRoot_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        UpdateResponsiveLayout(e.NewSize.Width);
+
+    private void UpdateResponsiveLayout(double width)
+    {
+        var stacked = width < 560;
+        if (stacked)
+        {
+            Grid.SetColumn(ClickDelayCard, 0);
+            Grid.SetColumnSpan(ClickDelayCard, 2);
+            Grid.SetRow(ClickDelayCard, 0);
+            Grid.SetColumn(FireDelayCard, 0);
+            Grid.SetColumnSpan(FireDelayCard, 2);
+            Grid.SetRow(FireDelayCard, 1);
+        }
+        else
+        {
+            Grid.SetColumn(ClickDelayCard, 0);
+            Grid.SetColumnSpan(ClickDelayCard, 1);
+            Grid.SetRow(ClickDelayCard, 0);
+            Grid.SetColumn(FireDelayCard, 1);
+            Grid.SetColumnSpan(FireDelayCard, 1);
+            Grid.SetRow(FireDelayCard, 0);
+        }
+    }
+
+    private void MouseRowGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is not Grid grid)
+            return;
+        var compact = e.NewSize.Width < 500;
+        var namePanel = grid.Children.OfType<FrameworkElement>().FirstOrDefault(child => child.Name == "MouseNamePanel");
+        var selector = grid.Children.OfType<FrameworkElement>().FirstOrDefault(child => child.Name == "MouseRowSelector");
+        if (namePanel is null || selector is null)
+            return;
+
+        grid.RowSpacing = compact ? 10 : 0;
+        Grid.SetRow(namePanel, 0);
+        Grid.SetColumn(namePanel, 1);
+        Grid.SetColumnSpan(namePanel, compact ? 2 : 1);
+        Grid.SetRow(selector, compact ? 1 : 0);
+        Grid.SetColumn(selector, compact ? 0 : 2);
+        Grid.SetColumnSpan(selector, compact ? 3 : 1);
     }
 
     private void FlickAngleSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e) =>

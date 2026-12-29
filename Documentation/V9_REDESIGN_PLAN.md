@@ -21,7 +21,7 @@
 | Keyboard | Key capture (Esc cancels, F8/F9 reserved), search, action selection, remove; Default removes the binding | Keyboard |
 | Profiles | Four fixed V7-compatible slots; select, create, remove with confirmation, reset active profile | Profiles |
 | Windows pointer settings | Pointer speed 1-20, scroll lines 1-10, Enhance pointer precision, reset to 10/3/off | Settings |
-| Device and storage | Compatibility note, optional Kreo Harpy launcher, `profiles.ini` path and format note | Settings (device/storage placement still to be finalized in Milestone 4) |
+| Device and storage | Compatibility note, optional Kreo Harpy launcher, `profiles.ini` path and format note | Settings (moved from Profiles and finalized in Milestone 4) |
 | Appearance | No theme preference exists at baseline; UI is dark-only | New Appearance section in Settings |
 
 ### Baseline UI and implementation constraints
@@ -42,8 +42,8 @@ Resolution implemented in Milestone 3: the Camera navigation item and Camera pag
 
 ## 3. Design Direction
 
-- **Character:** quiet, precise Windows desktop utility with a Liquid Glass identity: layered translucent surfaces over a smooth blue-tinted gradient, clear hierarchy, moderate radii, generous but not empty spacing.
-- **Palette:** neutral canvas/surface/raised/border/text/muted tokens with one blue accent family; **smooth blue neon gradient** accents are retained for primary actions, selected navigation, and focus moments, with restrained glow rather than heavy blur or decorative charts. Red is reserved for destructive actions. Accent and text pairs are checked for contrast in both themes.
+- **Character:** quiet, precise Windows desktop utility with a Warm Liquid Glass identity: layered warm translucent surfaces over a soft charcoal/amber ambient glow, clear hierarchy, moderate radii, generous but not empty spacing. *(Palette finalized in Milestone 5; supersedes the original blue-tinted direction.)*
+- **Palette (final — Warm Liquid Glass):** charcoal/near-black Dark surfaces (`#101010`/`#151515`/`#202020`/`#292321`), translucent warm glass surfaces/strokes, warm-grey secondary text, orange/amber/gold accent family (`#FF6A1A`/`#FF861F`/`#FF9B35`/`#FFC36A`) for decorative accents (`AccentGradientBrush`, glow, hero stroke, readouts), deeper orange gradient stops with white text on filled warm-gradient controls (selected navigation, primary buttons, selected segments), and orange `SystemAccentColor*` shades so stock WinUI controls match. Light theme uses warm cream/vanilla paper surfaces with deep orange accents (`AccentBrush=#B4460C`). HighContrast keeps the system contrast palette. Restrained glow only; red remains reserved for destructive actions; accent/text pairs are checked for contrast in both Light and Dark.
 - **Geometry and spacing:** 4/8 px spacing scale, 6-12 px control radii, 10-14 px cards/dialogs, 14-20 px card padding, 1 px glass strokes, shadows only on floating elements such as dialogs/flyouts.
 - **Typography:** Windows-native Segoe UI family with a clear scale: page title 26, section title 16, body 13-14, secondary/caption 11-12; semibold used sparingly; no letter-spaced all-caps micro labels.
 - **Icons:** one icon system (Segoe Fluent/MDL2 glyphs with Windows 10 fallback), consistent 16-20 px sizing.
@@ -54,7 +54,8 @@ Resolution implemented in Milestone 3: the Camera navigation item and Camera pag
 
 Implemented and extended under `CRUNE.App`:
 
-- `Themes/Theme.xaml`: Light, Dark (`Default`), and HighContrast theme dictionaries; shared glass surface/stroke/accent/navigation brushes; typography, spacing, radius, and icon resources. Theme-dependent brushes use `ThemeResource`, not `StaticResource`.
+- `Themes/Theme.xaml`: Light, Dark (`Default`), and HighContrast theme dictionaries; shared warm glass surface/stroke/accent/navigation brushes; `HeroStrokeBrush`, `AmbientGlowPrimaryBrush`, and `AmbientGlowSecondaryBrush` (compiled radial gradients); typography, spacing, radius, and icon resources. Theme-dependent brushes use `ThemeResource`, not `StaticResource`. All app colors remain centralized here; pages do not carry inline palettes.
+- Shell ambient layer: `MainWindow.xaml` adds a non-hit-testable `AmbientBackdrop` grid with three soft ellipses behind the translucent shell/content so the warm charcoal (Dark) or cream (Light) surfaces pick up restrained amber glow without affecting layout or input.
 - Shell components: custom title bar with native-caption fallback, navigation item style with animated hover overlay, status/remap footer, page host.
 - Reusable content components: page header, section header, glass card/row card, binding selector, segmented control, status pills, readout badges, buttons, flyout presenter.
 - Shared button/control styles: primary, secondary, quiet/subtle, danger, icon-only, `ActionChipStyle`, `SegmentRadioButtonStyle`, `BindingSelectorButtonStyle`, `GlassFlyoutPresenterStyle`; consistent focus, hover, pressed, and disabled states.
@@ -86,7 +87,7 @@ Implemented and extended under `CRUNE.App`:
 - Provide quick navigation to Mouse, Keyboard, and Profiles.
 - Show a compact live summary of the five mouse-button assignments and the current keyboard bindings (derived from the active profile), plus keyboard shortcut hints.
 - No invented statistics, charts, fake device data, or decorative cards.
-- **Status:** current V9 Overview shows real remap/profile state; the live assignment summary and quick navigation remain for Milestone 4.
+- **Status:** refined in Milestone 4: current-workspace hero with real active-profile, remap, and latest-status state; clickable Mouse/Keyboard assignment summaries with live bindings and empty states; quick navigation to Mouse, Keyboard, and Profiles; responsive stacking below 560 px content width.
 
 ### Mouse
 
@@ -94,7 +95,7 @@ Implemented and extended under `CRUNE.App`:
 - Dedicated **Click timing** section for multi-click delay and rapid-click interval, preserving existing ranges, 1 ms steps, bindings, and save behaviour.
 - Existing mouse-movement calibration placed in an advanced/disclosed section, preserving angle snapping, counts bounds, and all CameraFlick action values.
 - Show status/error feedback from the existing ViewModel; no invented test buttons or sensitivity features.
-- **Status:** implemented in Milestone 3, including the reusable `BindingSelector` flyout, keyboard navigation, immediate `profiles.ini` persistence, and 30-degree/25-count normalization for Camera Flick controls.
+- **Status:** implemented in Milestone 3, including the reusable `BindingSelector` flyout, keyboard navigation, immediate `profiles.ini` persistence, and 30-degree/25-count normalization for Camera Flick controls. Refined in Milestone 4 with row cards/keycap badges, click-timing readout cards, and a template-based Advanced disclosure preserving Camera Flick under Mouse movement; binding rows stack selectors below 500 px row width.
 
 ### Keyboard
 
@@ -102,14 +103,15 @@ Implemented and extended under `CRUNE.App`:
 - Search box bound to `KeyboardSearch`; clear result list showing key cap, action picker, and Remove; empty state for no bindings and no search matches.
 - Preserve `Page_KeyDown` capture, focus handling, `Default` removing a binding, and all Fire Key press-hold/release behaviour in the unchanged input service.
 - Keep the page keyboard-accessible and avoid triggering capture from unrelated navigation shortcuts.
-- **Status:** implemented in Milestone 3 with `BindingSelector`, immediate persistence, reload, search filtering, Esc capture cancel, and Default/Remove removal verified.
+- **Status:** implemented in Milestone 3 with `BindingSelector`, immediate persistence, reload, search filtering, Esc capture cancel, and Default/Remove removal verified. Refined in Milestone 4 with capture hero, saved-bindings count pill, search box, keycap/action rows, empty and no-match states, and responsive header/row stacking; capture handlers unchanged.
 
 ### Profiles
 
 - Four fixed slot cards in a balanced responsive grid showing name, Active/Saved/Empty state, and Use/Remove actions. Remove continues to use the existing confirmation dialog.
 - Create-profile field/button and Reset active profile with existing validation and status messages.
 - Keep profile names, slot indices, INI format, active selection, and save calls unchanged.
-- Device compatibility and optional software links are currently grouped on the Profiles page; final placement (`Profiles & device` vs Settings) is a Milestone 4 decision to avoid changing behaviour during Milestone 3.
+- Device compatibility and optional software links were moved from Profiles to **Settings → Device & storage** in Milestone 4, leaving Profiles focused on profile management.
+- **Status:** refined in Milestone 4 with four slot cards (ACTIVE/SAVED/EMPTY badges, Use profile and Remove actions using the existing confirmation dialog), Create/Reset cards with Enter-key create support, responsive 560 px stacking and 300 px minimum slot width, and verified full/empty slot flows.
 
 ### Settings
 
@@ -117,7 +119,7 @@ Implemented and extended under `CRUNE.App`:
 - **Pointer and scrolling:** Windows pointer speed, scroll lines, Enhance pointer precision, and Reset to standard values, with a clear "changes Windows settings globally" note.
 - **Device and storage:** keyboard compatibility note, optional Open Kreo Harpy software, and the existing `profiles.ini` path/format explanation (placement pending Milestone 4 decision above).
 - No new settings without real implementations.
-- **Status:** Appearance and pointer/scrolling controls are implemented and verified in Milestone 3.
+- **Status:** Appearance and pointer/scrolling controls are implemented and verified in Milestone 3. Refined in Milestone 4 with the Appearance summary/theme-file path, pointer/scroll slider cards, precision toggle and reset row, and the Device & storage card (keyboard compatibility, Open Kreo Harpy software, `profiles.ini` path/format notes); grids and headers stack below 560 px.
 
 ## 8. Architecture Guardrails
 
@@ -130,9 +132,9 @@ Implemented and extended under `CRUNE.App`:
 
 1. **Milestone 1 — Inspection and plan:** this document; no application/UI changes. **Status: complete.**
 2. **Milestone 2 — Design system and shell:** shared tokens/styles/components, custom title bar, cached navigation shell with the five destinations, status footer, and base Liquid Glass shell. **Status: complete at `a0ec17b` / `v9-stable`.**
-3. **Milestone 3 — Theme system, Liquid Glass polish, and component parity:** Light/Dark/System theme dictionaries with immediate switching, live System-theme following, separate preference persistence, title-bar integration; reusable `BindingSelector` flyout with category segments and keyboard support; Camera Flick calibration relocated to Mouse -> Advanced -> Mouse movement with verified snapping and persistence; animated navigation/dashboard hover polish; resolution of the Settings crash (duplicate page XAML removed) and removal of temporary crash diagnostics. **Status: implementation and verification complete in the working tree; uncommitted and unpushed pending explicit approval.**
-4. **Milestone 4 — Page completion and remaining polish:** deeper page-level completion against Section 7, including Overview real-state assignment summaries/quick navigation, final device/storage placement decision, full keyboard/focus and responsive/DPI accessibility audit, and page-level empty/error-state polish. **Status: not started.**
-5. **Milestone 5 — Release verification and handoff:** clean Debug/Release builds, full automated test suite, manual Release checklist, documentation review, final diff review, and approved commit/push on `v9-ui-redesign`. **Status: not started.**
+3. **Milestone 3 — Theme system, Liquid Glass polish, and component parity:** Light/Dark/System theme dictionaries with immediate switching, live System-theme following, separate preference persistence, title-bar integration; reusable `BindingSelector` flyout with category segments and keyboard support; Camera Flick calibration relocated to Mouse -> Advanced -> Mouse movement with verified snapping and persistence; animated navigation/dashboard hover polish; resolution of the Settings crash (duplicate page XAML removed) and removal of temporary crash diagnostics. **Status: complete; locally committed at `9e2c504` (unpushed).**
+4. **Milestone 4 — Page completion and remaining polish:** deeper page-level completion against Section 7, including Overview real-state assignment summaries/quick navigation, final device/storage placement decision (moved to Settings), keyboard/search and profile management polish, and page-level empty/error/responsive states. **Status: implementation and verification complete in the working tree; uncommitted and unpushed pending explicit approval.** Debug/Release builds 0 warnings/0 errors; 27 Release tests passed; UIAutomation suite 78/78 passed in both Debug and Release. See `Documentation/V9_PROGRESS.md` and `Documentation/M4_HANDOFF.md`.
+5. **Milestone 5 — Release verification and handoff:** Warm Liquid Glass visual pass (all three theme dictionaries + shell ambient glow + hero strokes), stability/edge-case audit with targeted fixes, clean Debug/Release builds, 27/27 Release tests, full 78/78 UIAutomation suite in Debug and Release, 19/19 stability audit, screenshot review, documentation review, and handoff. **Status: implementation and verification complete in the working tree; uncommitted and unpushed pending explicit approval.** See `Documentation/V9_PROGRESS.md` and `Documentation/M5_HANDOFF.md`.
 
 Each milestone is built and tested before its own commit; commits are pushed only after verification and explicit approval on `v9-ui-redesign`. No milestone modifies `v8-winui-migration`, `main`, or V7 backups.
 
@@ -149,3 +151,4 @@ Each milestone is built and tested before its own commit; commits are pushed onl
   - Tray restore, close-to-tray, F8/F9, single-instance restore, and clean Exit.
   - Layout at 100%, 150%, and 200% DPI and at the minimum window size.
   - `profiles.ini` round-trip unchanged; separate UI preference file created/updated without touching profiles.
+- **M5 verification outcome:** Debug/Release builds 0 warnings/0 errors; 27/27 Release tests; 78/78 UIA checks in both Debug and Release; 19/19 M5 stability audit (missing config, single-instance restore, close-to-tray, F8/F9 handlers, malformed config/UI settings, rapid navigation/resize/theme/profile switching, repeated startup/shutdown, no crash dumps); Release screenshots reviewed for wide/narrow layouts and Light/Dark/System; user config/registry restored and hash-verified. Still open as optional manual sign-off: 150%/200% DPI visual pass, live OS pointer/scroll writes, physical input-hook injection, and tray-menu click automation.

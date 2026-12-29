@@ -6,6 +6,7 @@ namespace CRUNE.App.Windows;
 internal sealed class WindowController : IDisposable
 {
     private const uint WmClose = 0x0010;
+    private const uint WmShowWindow = 0x0018;
     private const uint WmHotkey = 0x0312;
     private const uint WmContextMenu = 0x007B;
     private const uint WmApp = 0x8000;
@@ -169,6 +170,14 @@ internal sealed class WindowController : IDisposable
             else if ((uint)wParam == ShowHotkeyId)
                 ToggleVisibility();
             return 0;
+        }
+
+        if (message == WmShowWindow)
+        {
+            // Keep visibility in sync when the window is shown or hidden outside
+            // this class (for example, a second launch restoring the hidden window).
+            _visible = wParam != 0;
+            return DefSubclassProc(window, message, wParam, lParam);
         }
 
         if (message == WmClose && !AllowClose)

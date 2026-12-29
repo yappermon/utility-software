@@ -17,6 +17,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private readonly SemaphoreSlim _enabledGate = new(1, 1);
     private BindConfig _config;
     private UiTheme _theme;
+    private string? _startupConfigNotice;
     private string _status = "Ready";
     private string _keyboardSearch = "";
     private bool _capturingKey;
@@ -39,12 +40,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
             var result = _store.Load();
             _config = result.Config;
             if (result.Warnings.Count > 0)
-                Status = "Some invalid settings were skipped: " + string.Join("; ", result.Warnings.Take(3));
+            {
+                _startupConfigNotice = "Some invalid settings were skipped: " + string.Join("; ", result.Warnings.Take(3));
+                Status = _startupConfigNotice;
+            }
         }
         catch (InvalidOperationException ex)
         {
             _config = new BindConfig();
-            Status = ex.Message + " Default settings are active until this is corrected.";
+            _startupConfigNotice = ex.Message + " Default settings are active until this is corrected.";
+            Status = _startupConfigNotice;
         }
 
         _flickAngle = _config.FlickAngleDegrees;
@@ -60,6 +65,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             new(this, MouseButtonId.Left, "Left Button")
         ]);
         KeyboardBindings = [];
+        OverviewKeyboardBindings = [];
         ProfileSlots = new ObservableCollection<ProfileSlotViewModel>(
             Enumerable.Range(0, 4).Select(index => new ProfileSlotViewModel(this, index)));
 
@@ -75,8 +81,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public event Action<UiTheme>? ThemePreferenceChanged;
+    public event Action<string>? NavigationRequested;
+    public event Action? ToggleRemapRequested;
     public ObservableCollection<MouseBindingViewModel> MouseBindings { get; }
     public ObservableCollection<KeyboardBindingViewModel> KeyboardBindings { get; }
+    public ObservableCollection<KeyboardBindingViewModel> OverviewKeyboardBindings { get; }
     public ObservableCollection<ProfileSlotViewModel> ProfileSlots { get; }
     public IReadOnlyList<ActionInfo> AvailableActions => ActionCatalog.All;
     public ICommand ToggleEnabledCommand { get; }
@@ -85,6 +94,25 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ICommand CreateProfileCommand { get; }
     public int ActiveProfileIndex => _config.ActiveProfileIndex;
     public string ActiveProfileName => _config.Current.Name;
+    public string ActiveProfileSlotText => $"Slot {_config.ActiveProfileIndex + 1} of 4";
+    public string SavedProfileCountText
+    {
+        get
+        {
+            var count = _config.Profiles.Count(profile =>
+                !profile.Name.StartsWith("Empty Profile ", StringComparison.Ordinal));
+            return $"{count} of 4 slots in use";
+        }
+    }
+    public bool HasKeyboardBindings => KeyboardBindings.Count > 0;
+    public bool HasOverviewKeyboardBindings => OverviewKeyboardBindings.Count > 0;
+    public bool HasAnyKeyboardBindings => _config.Current.KeyboardBindings.Count > 0;
+    public int KeyboardBindingCount => _config.Current.KeyboardBindings.Count;
+    public string KeyboardBindingCountText => KeyboardBindingCount == 1 ? "1 binding" : $"{KeyboardBindingCount} bindings";
+    public string KeyboardEmptyTitle => HasAnyKeyboardBindings ? "No matching bindings" : "No keyboard bindings yet";
+    public string KeyboardEmptyMessage => HasAnyKeyboardBindings
+        ? "Try a different key name, action, or category in the search box."
+        : "Choose Add key binding, then press the key you want to remap.";
     public string SettingsPath => _store.Path;
     public UiTheme ThemePreference => _theme;
     public IReadOnlyList<string> ThemeOptions { get; } = new[] { "System", "Light", "Dark" };
@@ -133,6 +161,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool IsEnabled => _config.Enabled;
     public bool RemapEnabled => _config.Enabled;
     public string RemapStateText => IsEnabled ? "Active" : "Paused";
+    public string RemapStateDescription => IsEnabled
+        ? "Input hooks are active for the selected profile."
+        : "Remapping is paused. Use the switch or press F8 to resume.";
+
+    public void RequestNavigation(string destination) => NavigationRequested?.Invoke(destination);
+
+    public void RequestToggleEnabled() => ToggleRemapRequested?.Invoke();
 
     public bool IsCapturingKey
     {
@@ -294,7 +329,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             try
             {
                 await _input.StartAsync();
-                Status = "Input hooks ready.";
+                if (_startupConfigNotice is null)
+                    Status = "Input hooks ready.";
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or AggregateException)
             {
@@ -302,9 +338,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 _input.UpdateConfiguration(_config);
                 SaveConfiguration();
                 Status = ex.Message;
-                OnPropertyChanged(nameof(IsEnabled));
-                OnPropertyChanged(nameof(RemapEnabled));
-                OnPropertyChanged(nameof(RemapStateText));
+                NotifyRemapState();
             }
         }
         finally
@@ -352,9 +386,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             }
 
             SaveConfiguration();
-            OnPropertyChanged(nameof(IsEnabled));
-            OnPropertyChanged(nameof(RemapEnabled));
-            OnPropertyChanged(nameof(RemapStateText));
+            NotifyRemapState();
         }
         finally
         {
@@ -409,6 +441,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _fireDelay = _config.Current.FireDelayMs;
         OnPropertyChanged(nameof(ActiveProfileName));
         OnPropertyChanged(nameof(ActiveProfileIndex));
+        OnPropertyChanged(nameof(ActiveProfileSlotText));
         OnPropertyChanged(nameof(ClickDelay));
         OnPropertyChanged(nameof(FireDelay));
         RefreshProfileItems();
@@ -460,6 +493,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _clickDelay = profile.ClickDelayMs;
         _fireDelay = profile.FireDelayMs;
         OnPropertyChanged(nameof(ActiveProfileIndex));
+        OnPropertyChanged(nameof(ActiveProfileName));
+        OnPropertyChanged(nameof(ActiveProfileSlotText));
         OnPropertyChanged(nameof(ClickDelay));
         OnPropertyChanged(nameof(FireDelay));
         RefreshProfileItems();
@@ -484,6 +519,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _fireDelay = _config.Current.FireDelayMs;
         OnPropertyChanged(nameof(ActiveProfileName));
         OnPropertyChanged(nameof(ActiveProfileIndex));
+        OnPropertyChanged(nameof(ActiveProfileSlotText));
         OnPropertyChanged(nameof(ClickDelay));
         OnPropertyChanged(nameof(FireDelay));
         RefreshProfileItems();
@@ -562,6 +598,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         foreach (var profile in ProfileSlots)
             profile.Refresh();
         OnPropertyChanged(nameof(ActiveProfileName));
+        OnPropertyChanged(nameof(ActiveProfileSlotText));
+        OnPropertyChanged(nameof(SavedProfileCountText));
     }
 
     private void RefreshMouseBindings()
@@ -573,18 +611,37 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private void RefreshKeyboardBindings()
     {
         KeyboardBindings.Clear();
+        OverviewKeyboardBindings.Clear();
         var query = KeyboardSearch.Trim();
         foreach (var (key, action) in _config.Current.KeyboardBindings.OrderBy(entry => entry.Key))
         {
             var name = Enum.IsDefined(typeof(VirtualKey), key) ? ((VirtualKey)key).ToString() : $"VK {key}";
             var info = ActionCatalog.Get(action);
+            var item = new KeyboardBindingViewModel(this, key, name, action);
+            OverviewKeyboardBindings.Add(item);
             if (query.Length > 0 &&
                 !name.Contains(query, StringComparison.OrdinalIgnoreCase) &&
                 !info.Title.Contains(query, StringComparison.OrdinalIgnoreCase) &&
                 !info.Category.Contains(query, StringComparison.OrdinalIgnoreCase))
                 continue;
-            KeyboardBindings.Add(new KeyboardBindingViewModel(this, key, name, action));
+            KeyboardBindings.Add(item);
         }
+
+        OnPropertyChanged(nameof(HasKeyboardBindings));
+        OnPropertyChanged(nameof(HasOverviewKeyboardBindings));
+        OnPropertyChanged(nameof(HasAnyKeyboardBindings));
+        OnPropertyChanged(nameof(KeyboardBindingCount));
+        OnPropertyChanged(nameof(KeyboardBindingCountText));
+        OnPropertyChanged(nameof(KeyboardEmptyTitle));
+        OnPropertyChanged(nameof(KeyboardEmptyMessage));
+    }
+
+    private void NotifyRemapState()
+    {
+        OnPropertyChanged(nameof(IsEnabled));
+        OnPropertyChanged(nameof(RemapEnabled));
+        OnPropertyChanged(nameof(RemapStateText));
+        OnPropertyChanged(nameof(RemapStateDescription));
     }
 
     private void RefreshInputConfiguration() => _input.UpdateConfiguration(_config);
@@ -620,13 +677,28 @@ public sealed class MouseBindingViewModel : INotifyPropertyChanged
         _owner = owner;
         Button = button;
         Name = name;
+        BadgeText = button switch
+        {
+            MouseButtonId.Left => "L",
+            MouseButtonId.Right => "R",
+            MouseButtonId.Middle => "M",
+            MouseButtonId.XButton1 => "S1",
+            MouseButtonId.XButton2 => "S2",
+            _ => "?"
+        };
         _action = owner.MouseAction(button);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public MouseButtonId Button { get; }
     public string Name { get; }
+    public string BadgeText { get; }
     public IReadOnlyList<ActionInfo> Actions => ActionCatalog.All;
+    public string ActionTitle => ActionCatalog.Get(_action).Title;
+    public string ActionCategory => ActionCatalog.Get(_action).Category;
+    public string ActionTag => ActionCatalog.Get(_action).Tag;
+    public string ActionMeta => $"{ActionCategory} · {ActionTag}";
+    public bool IsDefault => _action == BindAction.Default;
     public BindAction Action
     {
         get => _action;
@@ -635,6 +707,7 @@ public sealed class MouseBindingViewModel : INotifyPropertyChanged
             if (_action == value) return;
             _action = value;
             OnPropertyChanged();
+            NotifyActionDetails();
             _owner.ChangeAction(Button, value);
         }
     }
@@ -643,6 +716,16 @@ public sealed class MouseBindingViewModel : INotifyPropertyChanged
     {
         _action = _owner.MouseAction(Button);
         OnPropertyChanged(nameof(Action));
+        NotifyActionDetails();
+    }
+
+    private void NotifyActionDetails()
+    {
+        OnPropertyChanged(nameof(ActionTitle));
+        OnPropertyChanged(nameof(ActionCategory));
+        OnPropertyChanged(nameof(ActionTag));
+        OnPropertyChanged(nameof(ActionMeta));
+        OnPropertyChanged(nameof(IsDefault));
     }
 
     private void OnPropertyChanged([CallerMemberName] string? name = null) =>
@@ -652,6 +735,7 @@ public sealed class MouseBindingViewModel : INotifyPropertyChanged
 public sealed class KeyboardBindingViewModel : INotifyPropertyChanged
 {
     private readonly MainViewModel _owner;
+    private readonly ICommand _removeCommand;
     private BindAction _action;
 
     public KeyboardBindingViewModel(MainViewModel owner, int virtualKey, string keyName, BindAction action)
@@ -660,12 +744,18 @@ public sealed class KeyboardBindingViewModel : INotifyPropertyChanged
         VirtualKey = virtualKey;
         KeyName = keyName;
         _action = action;
+        _removeCommand = new RelayCommand(_ => _owner.ChangeAction(VirtualKey, BindAction.Default));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public int VirtualKey { get; }
     public string KeyName { get; }
     public IReadOnlyList<ActionInfo> Actions => ActionCatalog.All;
+    public string ActionTitle => ActionCatalog.Get(_action).Title;
+    public string ActionCategory => ActionCatalog.Get(_action).Category;
+    public string ActionTag => ActionCatalog.Get(_action).Tag;
+    public string ActionMeta => $"{ActionCategory} · {ActionTag}";
+    public bool IsDefault => _action == BindAction.Default;
     public BindAction Action
     {
         get => _action;
@@ -674,11 +764,16 @@ public sealed class KeyboardBindingViewModel : INotifyPropertyChanged
             if (_action == value) return;
             _action = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(ActionTitle));
+            OnPropertyChanged(nameof(ActionCategory));
+            OnPropertyChanged(nameof(ActionTag));
+            OnPropertyChanged(nameof(ActionMeta));
+            OnPropertyChanged(nameof(IsDefault));
             _owner.ChangeAction(VirtualKey, value);
         }
     }
 
-    public ICommand RemoveCommand => new RelayCommand(_ => _owner.ChangeAction(VirtualKey, BindAction.Default));
+    public ICommand RemoveCommand => _removeCommand;
 
     private void OnPropertyChanged([CallerMemberName] string? name = null) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
@@ -686,14 +781,22 @@ public sealed class KeyboardBindingViewModel : INotifyPropertyChanged
 
 public sealed class ProfileSlotViewModel(MainViewModel owner, int index) : INotifyPropertyChanged
 {
+    private readonly ICommand _selectCommand = new RelayCommand(_ => owner.SelectProfile(index));
     public event PropertyChangedEventHandler? PropertyChanged;
     public int Index { get; } = index;
     public string Name { get; private set; } = "";
     public bool IsActive { get; private set; }
     public bool IsEmpty { get; private set; }
+    public bool IsSaved => !IsActive && !IsEmpty;
     public bool CanRemove => !IsEmpty;
+    public bool CanUse => !IsEmpty && !IsActive;
+    public string SlotLabel => $"SLOT {Index + 1}";
     public string StatusLabel => IsEmpty ? "EMPTY SLOT" : IsActive ? "ACTIVE" : "SAVED";
-    public ICommand SelectCommand => new RelayCommand(_ => owner.SelectProfile(Index));
+    public string Hint => IsEmpty
+        ? "Available for a new profile."
+        : IsActive ? "Currently active in this session."
+        : "Saved map ready to switch.";
+    public ICommand SelectCommand => _selectCommand;
 
     public void Refresh()
     {
@@ -703,7 +806,10 @@ public sealed class ProfileSlotViewModel(MainViewModel owner, int index) : INoti
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Name)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsActive)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEmpty)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSaved)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanRemove)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanUse)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StatusLabel)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Hint)));
     }
 }

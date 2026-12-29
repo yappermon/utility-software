@@ -49,6 +49,8 @@ public sealed partial class MainWindow : Window
         _themeService = new ThemeService(RootLayout, _viewModel.ThemePreference);
         _themeService.EffectiveThemeChanged += OnEffectiveThemeChanged;
         _viewModel.ThemePreferenceChanged += OnThemePreferenceChanged;
+        _viewModel.NavigationRequested += OnNavigationRequested;
+        _viewModel.ToggleRemapRequested += ToggleEnabled;
         RootLayout.DataContext = _viewModel;
 
         _windowController.ToggleRequested += ToggleEnabled;
@@ -123,6 +125,12 @@ public sealed partial class MainWindow : Window
     private void OnThemePreferenceChanged(UiTheme preference) => _themeService.Apply(preference);
 
     private void OnEffectiveThemeChanged(ElementTheme theme) => ApplyTitleBarColors(theme);
+
+    private void OnNavigationRequested(string destination)
+    {
+        if (Enum.TryParse<NavigationSection>(destination, ignoreCase: true, out var section))
+            NavigateTo(section);
+    }
 
     private void RootLayout_SizeChanged(object sender, SizeChangedEventArgs e) =>
         UpdateFooterLayout(e.NewSize.Width);
@@ -199,7 +207,6 @@ public sealed partial class MainWindow : Window
         NavigationSection.Mouse => typeof(Pages.MousePage),
         NavigationSection.Keyboard => typeof(Pages.KeyboardPage),
         NavigationSection.Profiles => typeof(Pages.ProfilesPage),
-        // The existing Windows pointer settings remain reachable until Milestone 7 adds the full Settings page.
         NavigationSection.Settings => typeof(Pages.SpeedPage),
         _ => typeof(Pages.OverviewPage)
     };
@@ -287,6 +294,8 @@ public sealed partial class MainWindow : Window
         try
         {
             _viewModel.ThemePreferenceChanged -= OnThemePreferenceChanged;
+            _viewModel.NavigationRequested -= OnNavigationRequested;
+            _viewModel.ToggleRemapRequested -= ToggleEnabled;
             _themeService.EffectiveThemeChanged -= OnEffectiveThemeChanged;
             _themeService.Dispose();
         }

@@ -2,118 +2,144 @@
 
 ## Current status — 2026-12-29
 
-**Milestone 3 implementation and verification are complete in the working tree. No commit or push was created; both await explicit approval.**
+**Milestone 3 is committed locally at `9e2c504`. Milestone 4 and Milestone 5 implementation and verification are complete in the working tree. No M4/M5 commit or push has been created; both await explicit approval.**
 
-- Branch: `v9-ui-redesign` (HEAD `5ef780b5e3510a189b4b52847604eff01c40f6ed`).
-- Current milestone: Milestone 3 — Theme system, Liquid Glass polish, and component parity (per `Documentation/V9_REDESIGN_PLAN.md`).
-- Milestone 4 (page completion) and Milestone 5 (release verification/handoff) have not been started.
-- Protected branches remain untouched: `v9-stable` (`56a76f2`), `v9-m3-wip-backup` (`5ef780b`), `v8-winui-migration` (`c0e6808`), `main` (`b668f55`), `v7-update`, and `backup/v7-before-v8`. Remote `origin/v9-ui-redesign` remains at `a0ec17b`.
-- Earlier crash-investigation history and checkpoints are preserved in local/remote `v9-m3-wip-backup`; this file reports the current verified state.
+- Branch: `v9-ui-redesign` (HEAD `9e2c50490a6e2a6e30d22d2faba443f6e2dba8e4`, "V9 Milestone 3: Complete theme system, Liquid Glass polish, and component parity").
+- Current milestone: Milestone 5 — Release verification and handoff (complete in working tree; handoff at `Documentation/M5_HANDOFF.md`).
+- Local branch state: `v9-stable` = `9e2c504`, `v9-ui-redesign` = `9e2c504`, `v9-m3-wip-backup` = `5ef780b`. No push, reset, revert, clean, or branch switch was performed; remote refs remain unchanged from the M3 checkpoint (`origin/v9-ui-redesign` = `a0ec17b`).
+- No changes were made to `main`, V7/V8 branches, `v8-winui-migration`, or `v9-m3-wip-backup`.
 
-## Resolved blockers
+## Milestone 3 — committed at `9e2c504`
 
-### Settings navigation crash — resolved
+- Theme system: Light/Dark/HighContrast dictionaries inside `Themes/Theme.xaml` (including `SystemAccentColor*` inside theme dictionaries), immediate Light/Dark/System switching, live System-follow via `ThemeService`, separate `ui-settings.json` persistence with fallback to System, and title-bar palette integration.
+- Shared shell/components: custom title bar, cached five-destination navigation (Overview, Mouse, Keyboard, Profiles, Settings), Liquid Glass cards/buttons, `BindingSelector` flyout with category segments and keyboard support, Camera Flick calibration preserved under Mouse → Advanced → Mouse movement with verified snapping/persistence.
+- Resolved blockers: removed duplicate `CRUNE.App/Controls/SpeedPage.xaml` that caused the Settings crash; removed temporary crash diagnostics (`CrashDiagnostic.cs` and hooks); historical archives remain under `%LOCALAPPDATA%\CRUNE\diagnostic-archives\` and `%LOCALAPPDATA%\CrashDumps\`.
+- M3 verification (recorded at commit time): Debug/Release builds 0 warnings/0 errors; 27 Release tests passed; UIAutomation checks across five pages, themes, BindingSelector flows, Camera Flick snapping/INI writes, click timing, profiles remove, and F8/F9/tray behavior; user data restored.
 
-- Cause: a duplicate `CRUNE.App/Controls/SpeedPage.xaml` existed and conflicted with the real `CRUNE.App/Pages/SpeedPage.xaml`.
-- Fix: removed the duplicate `CRUNE.App/Controls/SpeedPage.xaml`. No SegmentedControl or theme-resource workaround was needed.
-- Result: Settings opens reliably; all five pages (Overview, Mouse, Keyboard, Profiles, Settings) navigate repeatedly in Debug and Release with no crash.
+## Milestone 4 — changes in working tree
 
-### XAML compiler failure on top-level `<Color>` resources — resolved
+### Shared plumbing
 
-- `SystemAccentColor*` entries were moved inside the `Default`, `Light`, and `HighContrast` theme dictionaries in `Themes/Theme.xaml`, where they compile and apply the blue accent palette.
+- Added `CRUNE.App/Services/BooleanToVisibilityConverter.cs` and registered `BoolToVisibilityConverter` in `App.xaml`.
+- Extended `Themes/Theme.xaml` with Light/Dark/HighContrast hero, card-hover overlay/border, button-hover, and status-success brushes; added styles for section icon badges, status pills, empty-state panels, primary/secondary/quiet/subtle/danger/danger-quiet/icon buttons, `BindingSelectorButtonStyle`, `DashboardCardButtonStyle`, and template-based `DisclosureToggleStyle`; filled missing HighContrast resources.
+- Extended `MainViewModel`: `NavigationRequested`/`ToggleRemapRequested` events, `RequestNavigation`, `RequestToggleEnabled`, `OverviewKeyboardBindings`, computed Overview/Keyboard/Profile display properties (`ActiveProfileSlotText`, `SavedProfileCountText`, `HasKeyboardBindings`, `HasOverviewKeyboardBindings`, `KeyboardBindingCount*`, `KeyboardEmpty*`, `RemapStateDescription`, etc.), and mouse/keyboard/profile row display projections (`BadgeText`, `ActionTitle`, `ActionCategory`, `ActionTag`, `ActionMeta`, `IsDefault`, `IsSaved`, `CanUse`, `SlotLabel`, `Hint`).
+- Wired `MainWindow.xaml.cs` to `NavigationRequested` and `ToggleRemapRequested`; added `AutomationProperties.LiveSetting="Polite"` to the footer status.
 
-### Temporary crash diagnostics — removed
+### Page completion and polish
 
-- Deleted `CRUNE.App/Services/CrashDiagnostic.cs`.
-- Reverted diagnostic hooks in `CRUNE.App/App.xaml.cs`, `CRUNE.App/MainWindow.xaml.cs`, `CRUNE.App/Pages/SpeedPage.xaml.cs`, and `CRUNE.App/Services/ThemeService.cs`; app behavior is unchanged.
-- Historical logs/dumps remain under `%LOCALAPPDATA%\CRUNE\diagnostic-archives\` and `%LOCALAPPDATA%\CrashDumps\`; no new crash dumps were produced during successful post-fix verification.
+- **Overview:** "Current workspace" hero with active profile card, remap status/switch, latest status panel, and clickable assignment-summary cards for Mouse and Keyboard; live mouse rows and keyboard bindings, keyboard empty state, quick navigation to Mouse/Keyboard/Profiles, and responsive reflow.
+- **Mouse:** Button-assignment row cards with keycap badges and `BindingSelector`; click-timing cards with sliders/readouts; collapsible Advanced section preserving Camera Flick angle/counts controls, snapping, and persistence.
+- **Keyboard:** Capture hero, saved-bindings card with count pill/search, keycap/`BindingSelector`/Remove rows, empty and no-match states; capture handlers and F8/F9 reservation unchanged.
+- **Profiles:** Four slot cards with ACTIVE/SAVED/EMPTY badges and Use/Remove actions (existing `ContentDialog` confirmation), Create profile and Reset active profile cards, Enter-key create support, responsive slot grid; Device & storage moved off Profiles.
+- **Settings (`SpeedPage`):** Appearance card with System/Light/Dark selector, live summary and theme-file path; Pointer & scrolling card with pointer/scroll sliders, precision toggle, and reset; Device & storage card with keyboard compatibility, Open Kreo Harpy software, and `profiles.ini` path/notes.
+- **Responsive layout:** `AdaptiveTrigger` states did not activate in this desktop host, so deterministic code-behind width switching is used. Page grids/headers stack below 560 px content width; Mouse/Keyboard binding rows stack action selectors below 500 px. Default wide layout (1240×800) and narrow layout (760×900) verified.
+- All existing backend, input hooks, `profiles.ini` format/path, ViewModel operations, executable identity, and five-destination navigation (no Camera page) remain intact.
 
-## Milestone 3 changes in working tree
+## Milestone 5 — Warm Liquid Glass and release verification (working tree)
 
-### Theme system and shell
+### Warm Liquid Glass visual identity
 
-- `Themes/Theme.xaml`: Light/Dark/HighContrast dictionaries; blue accent `SystemAccentColor*` keys; glass gradient/palette resources; nav hover overlay with 140 ms `OpacityTransition`; `SegmentRadioButtonStyle` and `ActionChipStyle` replacing stock radio dots; increased `GlassSurfaceStrongBrush` opacity so the binding flyout no longer shows background-text bleed.
-- `MainWindow.xaml`: root uses `AppBackdropBrush`.
-- `Services/ThemePalette.cs`: resolves title-bar colors from merged theme dictionaries.
-- `Services/ThemeService.cs`: immediate Light/Dark/System application, live System follow, safe unsubscription; diagnostic calls removed.
-- `Pages/SpeedPage.xaml` / `SpeedPage.xaml.cs`: Appearance segmented selector and pointer controls; Settings crash fixed by removing the duplicate control XAML.
+- Replaced the `Default` (Dark), `Light`, and `HighContrast` dictionaries in `Themes/Theme.xaml` with the Warm Liquid Glass palette. All colors remain centralized in this file; no page-level colors were added and page hierarchy/layout/functionality was not rebuilt.
+- **Dark:** charcoal/near-black surfaces (`#101010`/`#151515`/`#202020`/`#292321`), warm translucent window/sidebar/footer/glass surfaces and warm strokes, warm-grey secondary text, orange/amber/gold accent family (`#FF6A1A`/`#FF861F`/`#FF9B35`/`#FFC36A`) for decorative accents (`AccentGradientBrush`, glow, strokes, readouts), deeper orange stops on filled warm-gradient controls (selected nav, primary buttons, selected segments) with white text, and orange `SystemAccentColor*` shades so stock WinUI controls (sliders, toggles, focus) match.
+- **Light:** warm cream/vanilla paper surfaces, warm translucent cards/sidebar/footer, deep orange accent (`AccentBrush=#B4460C`) and white text on filled orange controls; all pages readable with the same warm identity.
+- **HighContrast:** preserved system-contrast palette and filled the new keys (`HeroStrokeBrush` = `#FFFFFF`, ambient glow brushes = transparent).
+- Added `HeroStrokeBrush`, `AmbientGlowPrimaryBrush`, and `AmbientGlowSecondaryBrush` (compiled `RadialGradientBrush` resources) to all three dictionaries.
+- Added a non-hit-testable `AmbientBackdrop` layer behind the shell/content in `MainWindow.xaml` with three soft glow ellipses so the translucent warm charcoal/cream surfaces show restrained amber glow. Glow opacity was softened after the first preview pass (Dark primary `#59→#4A`, secondary `#33→#2A`; Light primary `#38→#2E`, secondary `#2E→#24`).
+- Overview and Keyboard hero borders now use `HeroStrokeBrush`; Mouse, Profiles, and Settings inherit the shared style changes without layout changes.
 
-### BindingSelector / reusable glass picker
+### Stability audit and targeted fixes
 
-- `Controls/BindingSelector.xaml`: stretches to its column (375 px runtime width), uses `GlassFlyoutPresenterStyle`, inner border no longer duplicates background/border/radius, added flyout `Opened` handling.
-- `Controls/BindingSelector.xaml.cs`: category switching, immediate two-way selection update, Enter/Space assign-and-close, Esc cancel, focus starts on the current option, option children released on close.
+No functional defects were found in the shell/input lifecycle, theme service, or configuration stores. Targeted hardening applied:
 
-### Camera Flick controls
+- `CRUNE.Core/Configuration/BindConfig.cs`: `ActionCatalog.Get` now uses a dictionary lookup instead of a linear scan.
+- `CRUNE.App/ViewModels/MainViewModel.cs`: cached per-row commands (`KeyboardBindingViewModel.RemoveCommand`, `ProfileSlotViewModel.SelectCommand`) to avoid allocating a new command per binding; preserved the startup `profiles.ini` load warning (`_startupConfigNotice`) so the malformed-config notice shown at startup is not overwritten by `"Input hooks ready."` after hooks initialize.
+- `CRUNE.App/Services/MotionHelper.cs`: caches a single `UISettings` instance instead of constructing one per animation check.
+- `CRUNE.App/Pages/ProfilesPage.xaml.cs`: bounds guard (`index is < 0 or >= 4`) in the remove-profile click handler before indexing `ProfileSlots`.
+- `CRUNE.App/Windows/WindowController.cs`: handles `WM_SHOWWINDOW` to keep `_visible` in sync when the window is shown/hidden externally (e.g., a second launch restoring the hidden window), so the next F9 press hides instead of re-showing.
+- No changes were made to `InputRemappingService`, native hook logic, `profiles.ini` format/path, theme service behavior, or page layouts.
 
-- `Pages/MousePage.xaml` / `MousePage.xaml.cs`: Flick angle and Mouse counts sliders expose 30-degree and 25-count `SmallChange`/`LargeChange`; `ValueChanged` snaps the slider and ViewModel values (angle 30-degree steps clamped 30-360; counts 25 steps clamped to range minimum 1 and maximum 10000). Controls remain under Mouse -> Advanced -> Mouse movement; Camera page remains removed while Camera Flick actions/fields are preserved.
+## Verification results (final M5 working-tree state)
 
-### Interaction and default functionality retained
-
-- `MainViewModel` binding updates, `profiles.ini` format, normalized Flick values, profile save/remove, keyboard capture, and input-service wiring are unchanged.
-- No V7, V8, `main`, or protected branch modifications; no commit, push, reset, clean, revert, or force operation.
-
-## Verification results (final state)
-
-### Build and tests
+### Builds and tests
 
 - `dotnet build CRUNE.App\CRUNE.App.csproj --configuration Debug --no-restore`: **passed, 0 warnings, 0 errors**.
 - `dotnet build CRUNE.App\CRUNE.App.csproj --configuration Release --no-restore`: **passed, 0 warnings, 0 errors**.
 - `dotnet test CRUNE.Tests\CRUNE.Tests.csproj --configuration Release --no-restore`: **27 passed, 0 failed, 0 skipped**.
 - Release executable unchanged: `CRUNE.App\bin\Release\net10.0-windows10.0.19041.0\win-x64\CRUNE.exe`.
 
-### Runtime verification (UIAutomation against real running exe)
+### Runtime UIAutomation verification (real running exe)
 
-- **Navigation (Debug and Release):** Overview, Mouse, Keyboard, Profiles, Settings all render; Release completed two full navigation rounds; repeated Settings navigation no longer crashes.
-- **Theme switching (Debug and Release):** Light/Dark/System apply immediately; `ui-settings.json` writes; restart persistence confirmed for Light; Release Light/System switching confirmed and app remained responding.
-- **Theme fallback (Debug):** missing, invalid (`{"theme":"Sepia"}`), and malformed `ui-settings.json` all fall back to System.
-- **Title bar colors:** Dark title bar sampled at `R16 G20 B27`; Light at `R247 G250 B253`.
-- **System live-follow (Debug, before diagnostic removal):** toggling Windows `AppsUseLightTheme` 0->1->0 triggered live Dark->Light->Dark updates in the app and title-bar pixels; registry and preference backups restored. (ThemeService code is unchanged aside from removing diagnostic calls; Release live switching was re-verified after cleanup.)
-- **BindingSelector mouse flow (Debug and Release):** flyout opens, category tabs switch (Mouse/Shortcuts/Macros), selecting Shortcuts->Copy writes `XButton1=Copy` immediately, Macros->Camera Flick Right writes `CameraFlickRight`, reopening reflects current action, selecting Default rewrites `XButton1=Default`; keyboard navigation Space-open, Arrow keys, Enter assign-and-close, and Esc cancel all verified; flyout ghosting fix confirmed in Release screenshot.
-- **BindingSelector keyboard flow (Debug):** capture Q -> `Keyboard_81=Default`; assign Shortcuts->Paste -> `Keyboard_81=Paste`; restart reload shows Q/Paste; search filters matching/non-matching rows; selecting Default removes the binding; capture E -> Copy -> Remove deletes the entry; Esc capture cancel verified; Release capture R verified.
-- **Camera Flick (Debug and Release):** defaults 180° / 1200; UIA ranges 30-360 and 1-10000; keyboard Right/Left increments 30° (180->210->240->210) and 25 counts (1200->1225->1200); unsnapped programmatic input snaps 200->210 and 1234->1225 in slider, readouts, and `profiles.ini`; bounds clamp at 30/360; 240°/1500 persisted across restart; restored 180°/1200. Release re-verified defaults, snapping, and INI writes.
-- **Click timing (Debug):** Multi-click delay 42 and Rapid-click interval 77 persisted to `ClickDelayMs`/`FireDelayMs`; restored from backup.
-- **Profiles (Debug and Release):** page controls present; Remove flow opened confirmation dialog ("Remove profile?"), confirmed removal wrote profile slot reset and status "Profile removed. Its slot is available for a new profile."; backup restored.
-- **F8/F9 and tray behavior (Debug):** actual F8 key injection toggled `Enabled` false->true->false and updated footer UI; closing the window hid it to tray while process stayed alive, and F9 restored the window.
-- **Keyboard capture/F8-F9 note:** F8/F9 are registered global hotkeys, so physical F8 while capture is active is delivered as the remap hotkey rather than the page's reserved-key branch. The reserved-key guard remains in `MainViewModel.HandleKeyCapture` for when hotkey registration is unavailable.
+Script: `scripts/verification/m4-runtime-verify.ps1` (unchanged checks; no assertions weakened).
+
+- **Debug: 78/78 passed** — log `%TEMP%\crune-verify\m4-verify-Debug.txt`.
+- **Release: 78/78 passed** (with screenshots) — log `%TEMP%\crune-verify\m4-verify-Release.txt`.
+- Matches the M4 baseline of 78/78 in both configurations; all five pages, Light/Dark/System switching and persistence, binding flows, profiles, Camera Flick snapping, narrow-window rendering, process survival, and crash-dump checks still pass.
+- M5 screenshots reviewed (`m4-Release-*.png`, Release run 22:48–22:49): Overview/Mouse/Keyboard/Profiles/Settings in Dark/System, Overview/Settings in Light, and all five narrow (760×900) pages. Warm charcoal + orange glow, warm translucent cards, light warm paper theme, and single-column narrow layouts are cohesive and readable.
+
+### M5 stability / edge-case audit
+
+Script: `scripts/verification/m5-stability-audit.ps1` — **19/19 passed**; log `%TEMP%\crune-verify\m5-stability-audit.txt`:
+
+- Missing `profiles.ini`/`ui-settings.json`: launches with default profile, responsive.
+- Single instance: second launch exits while first runs; second launch restores hidden window.
+- Close-to-tray (`WM_CLOSE`) hides the window while the process remains alive.
+- Global hotkeys: F8/F9 registered without error; F8 pause/resume persists `Enabled` both ways; F9 hides/restores the window (tested with `PostMessage(WM_HOTKEY)` to exercise the registered-hotkey handler deterministically in the non-interactive test session; synthetic `keybd_event` does not trigger OS hotkeys in this host).
+- Malformed `profiles.ini` + malformed `ui-settings.json`: app starts and stays responsive; skipped-setting warning remains visible after hook startup; valid values kept and active index clamped; file not destructively rewritten; malformed UI theme falls back to System.
+- Rapid navigation across all five pages with window resizing: responsive.
+- Rapid Light/Dark/System switching (12 switches): responsive, ends persisted as System.
+- Rapid profile switching (6 switches): responsive, valid `ActiveProfileIndex` persisted.
+- Repeated startup/shutdown (3 cycles): all succeed; no leftover CRUNE process.
+- No new CRUNE crash dump during the audit.
+- Additional F8 stress check: 20/20 rapid pause/resume toggles persisted in 29–66 ms each. One earlier transient audit failure on the second F8 toggle was not reproducible in stress or reruns; subsequent full audit passed 19/19.
 
 ### User data protection
 
-- Backups taken before testing in `C:\Users\DELL\AppData\Local\Temp\opencode\crune-pre-m3-verify-20261229\`.
-- Restored after every runtime script: `%APPDATA%\CRUNE\profiles.ini` (ActiveProfileIndex=0, FlickAngleDegrees=180, FlickMouseCountsPer360=1200, XButton1=Default, ClickDelayMs=36, FireDelayMs=34) and `%LOCALAPPDATA%\CRUNE\ui-settings.json` (`{"theme":"System"}`).
-- Windows `AppsUseLightTheme`/`SystemUsesLightTheme` restored to original `0/0`.
-- Screenshots and scripts live in `C:\Users\DELL\AppData\Local\Temp\opencode\` (helpers: `crune-ui-helpers.ps1`; latest captures: `release-flyout-screen.png`, `release-theme-light.png`, `release-theme-system.png`, `m3-flick-advanced.png`).
+- Backup: `%TEMP%\crune-verify\backup\` (and M4 backup `%TEMP%\crune-verify\backup\`).
+- Final state checked after verification: `%APPDATA%\CRUNE\profiles.ini` and `%LOCALAPPDATA%\CRUNE\ui-settings.json` match the baseline backup hashes; `AppsUseLightTheme`/`SystemUsesLightTheme` = `0/0`; no recent CRUNE crash dumps; 0 CRUNE processes running.
 
-## Remaining checks / not covered in this pass
+## Known limitations / not covered in this pass
 
-- Profile creation/empty-name/full-slots validation and Reset active profile were not fully exercised (remove/confirm path was verified); verify in Milestone 4/5 manual checklist if required.
-- Windows pointer speed/scroll/acceleration live edits and Reset were not changed deliberately to avoid altering global OS settings; controls are present and render on Settings.
-- F8/F9 reserved-key status message cannot be reached while global hotkeys are registered; Hotkey registration-failure path remains untested.
-- Keyboard focus traversal across every control, 150%/200% DPI scaling, minimum window size, tray Exit menu, single-instance restore, and input-hook runtime behavior (mouse/keyboard remapping injection) were not re-exercised in this pass.
-- Milestone 4 page completion (Overview live assignment summary/quick navigation, device/storage placement decision, broader page polish) and Milestone 5 release checklist remain.
+- 150%/200% DPI visual pass and minimum-window-size audit beyond the 760×900 capture were not re-run on M5.
+- Live OS pointer-speed/scroll-lines writes were not deliberately exercised against the real system values (controls verified present and unchanged backend).
+- Real physical mouse/keyboard input-hook remapping injection was not exercised end-to-end; hook startup/stop was exercised via F8 pause/resume and repeated startup/shutdown with no crash dumps.
+- Tray icon context-menu clicks and Exit menu were not automated; close-to-tray, single-instance restore, and F8/F9 hotkey messages were verified.
+- F8/F9 were verified by posting `WM_HOTKEY` to the running window (the handler path Windows uses after `RegisterHotKey`), not by physical key presses; registration errors were confirmed absent.
+- Live Windows theme flip while System is selected was not toggled externally during M5; System preference persistence and rendering against the current (dark) Windows theme were verified.
+- No M4 or M5 commit or push exists yet; review final diff/screenshots and obtain explicit approval.
 
-## Files changed vs HEAD (`5ef780b`)
+## Files changed in working tree vs HEAD (`9e2c504`)
 
-**Modified:**
-- `CRUNE.App/App.xaml.cs`
-- `CRUNE.App/Controls/BindingSelector.xaml`
-- `CRUNE.App/Controls/BindingSelector.xaml.cs`
+**Modified application files (18):**
+- `CRUNE.App/App.xaml`
 - `CRUNE.App/MainWindow.xaml`
 - `CRUNE.App/MainWindow.xaml.cs`
+- `CRUNE.App/Pages/KeyboardPage.xaml`
+- `CRUNE.App/Pages/KeyboardPage.xaml.cs`
 - `CRUNE.App/Pages/MousePage.xaml`
 - `CRUNE.App/Pages/MousePage.xaml.cs`
+- `CRUNE.App/Pages/OverviewPage.xaml`
+- `CRUNE.App/Pages/OverviewPage.xaml.cs`
+- `CRUNE.App/Pages/ProfilesPage.xaml`
+- `CRUNE.App/Pages/ProfilesPage.xaml.cs`
+- `CRUNE.App/Pages/SpeedPage.xaml`
 - `CRUNE.App/Pages/SpeedPage.xaml.cs`
-- `CRUNE.App/Services/ThemePalette.cs`
-- `CRUNE.App/Services/ThemeService.cs`
+- `CRUNE.App/Services/MotionHelper.cs`
 - `CRUNE.App/Themes/Theme.xaml`
-- `Documentation/V9_REDESIGN_PLAN.md`
-- `Documentation/V9_PROGRESS.md`
+- `CRUNE.App/ViewModels/MainViewModel.cs`
+- `CRUNE.App/Windows/WindowController.cs`
+- `CRUNE.Core/Configuration/BindConfig.cs`
 
-**Deleted:**
-- `CRUNE.App/Controls/SpeedPage.xaml` (duplicate; crash cause)
-- `CRUNE.App/Services/CrashDiagnostic.cs` (temporary diagnostics)
+**Added application file (1):**
+- `CRUNE.App/Services/BooleanToVisibilityConverter.cs`
+
+**Documentation updated/added for M4–M5:**
+- `Documentation/V9_PROGRESS.md`
+- `Documentation/V9_REDESIGN_PLAN.md`
+- `Documentation/M4_HANDOFF.md` (new)
+- `Documentation/M5_HANDOFF.md` (new)
 
 ## Next steps
 
-1. Review the working-tree diff and screenshots; apply only evidence-backed fixes if desired.
-2. Obtain explicit user approval before creating the Milestone 3 commit and non-force push to `origin/v9-ui-redesign`.
-3. Proceed to Milestone 4 only after approval.
+1. Review working-tree diff, M5 screenshots, and `Documentation/M5_HANDOFF.md`.
+2. Obtain explicit approval before creating the M4/M5 local commit(s) and any push to `origin/v9-ui-redesign` (no push without approval).
+3. Optional pre-release manual checks: 150%/200% DPI, real OS pointer changes, and physical hook injection if required for release sign-off.

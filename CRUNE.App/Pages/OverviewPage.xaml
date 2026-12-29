@@ -5,51 +5,378 @@
     NavigationCacheMode="Required"
     Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="32,24,32,32"
+        <Grid x:Name="OverviewRoot"
+              Margin="32,24,32,32"
               MaxWidth="1040"
-              HorizontalAlignment="Stretch">
+              HorizontalAlignment="Stretch"
+              SizeChanged="OverviewRoot_SizeChanged">
             <StackPanel Spacing="20">
                 <StackPanel Spacing="6">
                     <TextBlock Text="Overview" Style="{StaticResource PageTitleStyle}" />
-                    <TextBlock Text="CRUNE input remapping at a glance."
+                    <TextBlock Text="Your active CRUNE workspace, assignments, and input state at a glance."
                                Style="{StaticResource PageDescriptionStyle}" />
                 </StackPanel>
 
-                <Border Style="{StaticResource CardStyle}">
+                <Border Style="{StaticResource CardStyle}"
+                        Background="{ThemeResource HeroSurfaceBrush}"
+                        BorderBrush="{ThemeResource HeroStrokeBrush}"
+                        Padding="22">
                     <StackPanel Spacing="16">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Current workspace" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text="The active profile and remapping state for this session."
-                                       Style="{StaticResource CaptionTextStyle}" />
-                        </StackPanel>
-
                         <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource SectionIconBadgeStyle}" Width="38" Height="38">
+                                <FontIcon Glyph="&#xE80F;"
+                                          FontSize="16"
+                                          Foreground="{ThemeResource AccentBrush}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Current workspace" Style="{StaticResource SectionTitleStyle}" />
+                                <TextBlock Text="The active profile and remapping state for this session."
+                                           Style="{StaticResource CaptionTextStyle}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid x:Name="StatusGrid" ColumnSpacing="12" RowSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
 
-                            <Border Grid.Column="0" Style="{StaticResource SubtleCardStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Remapping" Style="{StaticResource CaptionTextStyle}" />
-                                    <TextBlock Text="{Binding RemapStateText}" Style="{StaticResource CardTitleStyle}" />
+                            <Border x:Name="ProfileStatusCard"
+                                    Grid.Row="0"
+                                    Grid.Column="0"
+                                    Style="{StaticResource SubtleCardStyle}">
+                                <StackPanel Spacing="10">
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="Active profile" Style="{StaticResource CaptionTextStyle}" />
+                                            <TextBlock Text="{Binding ActiveProfileName}"
+                                                       Style="{StaticResource CardTitleStyle}"
+                                                       FontSize="15"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding ActiveProfileSlotText}"
+                                                       Style="{StaticResource CaptionTextStyle}"
+                                                       FontSize="11" />
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Style="{StaticResource SectionIconBadgeStyle}">
+                                            <FontIcon Glyph="&#xE77B;"
+                                                      FontSize="15"
+                                                      Foreground="{ThemeResource AccentBrush}" />
+                                        </Border>
+                                    </Grid>
+                                    <Button Content="Open profiles"
+                                            Style="{StaticResource QuietButtonStyle}"
+                                            HorizontalAlignment="Left"
+                                            Click="NavigateProfiles_Click"
+                                            AutomationProperties.Name="Open profiles" />
                                 </StackPanel>
                             </Border>
 
-                            <Border Grid.Column="1" Style="{StaticResource SubtleCardStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Active profile" Style="{StaticResource CaptionTextStyle}" />
-                                    <TextBlock Text="{Binding ActiveProfileName}"
-                                               Style="{StaticResource CardTitleStyle}"
-                                               TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
+                            <Border x:Name="RemapStatusCard"
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Style="{StaticResource SubtleCardStyle}">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="3" VerticalAlignment="Center">
+                                        <TextBlock Text="Remapping" Style="{StaticResource CaptionTextStyle}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <Ellipse Width="7"
+                                                     Height="7"
+                                                     Fill="{ThemeResource AccentBrush}"
+                                                     VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding RemapStateText}"
+                                                       Style="{StaticResource CardTitleStyle}"
+                                                       FontSize="15" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding RemapStateDescription}"
+                                                   Style="{StaticResource CaptionTextStyle}"
+                                                   FontSize="11" />
+                                    </StackPanel>
+                                    <ToggleSwitch x:Name="OverviewRemapSwitch"
+                                                  Grid.Column="1"
+                                                  IsOn="{Binding RemapEnabled, Mode=OneWay}"
+                                                  Toggled="OverviewRemapSwitch_Toggled"
+                                                  OnContent="On"
+                                                  OffContent="Off"
+                                                  MinWidth="0"
+                                                  VerticalAlignment="Center"
+                                                  AutomationProperties.Name="Enable remapping" />
+                                </Grid>
                             </Border>
                         </Grid>
 
-                        <TextBlock Text="Use the navigation to manage mouse bindings, keyboard bindings, profiles, and Windows pointer settings."
-                                   Style="{StaticResource CaptionTextStyle}" />
+                        <Border Style="{StaticResource SubtleCardStyle}" Padding="12,10">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xE946;"
+                                          FontSize="14"
+                                          Foreground="{ThemeResource AccentBrush}"
+                                          VerticalAlignment="Top"
+                                          Margin="0,2,0,0" />
+                                <StackPanel Grid.Column="1" Spacing="1">
+                                    <TextBlock Text="Latest status"
+                                               Style="{StaticResource CaptionTextStyle}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Status}"
+                                               Style="{StaticResource BodyTextStyle}"
+                                               FontSize="12.5"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </Border>
+
+                <StackPanel Spacing="10">
+                    <StackPanel Spacing="3">
+                        <TextBlock Text="Assignment summary" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Text="Click a card to edit that part of the active profile."
+                                   Style="{StaticResource CaptionTextStyle}" />
+                    </StackPanel>
+
+                    <Grid x:Name="SummaryGrid" ColumnSpacing="16" RowSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Button x:Name="MouseSummaryCard"
+                                Grid.Row="0"
+                                Grid.Column="0"
+                                Style="{StaticResource DashboardCardButtonStyle}"
+                                Click="NavigateMouse_Click"
+                                AutomationProperties.Name="Mouse assignments summary. Manage mouse buttons.">
+                            <StackPanel Spacing="14">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource SectionIconBadgeStyle}">
+                                        <FontIcon Glyph="&#xE962;"
+                                                  FontSize="15"
+                                                  Foreground="{ThemeResource AccentBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="Mouse assignments" Style="{StaticResource SectionTitleStyle}" />
+                                        <TextBlock Text="Five mouse buttons" Style="{StaticResource CaptionTextStyle}" FontSize="11" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2"
+                                                Orientation="Horizontal"
+                                                Spacing="4"
+                                                VerticalAlignment="Center">
+                                        <TextBlock Text="Manage"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{ThemeResource AccentBrush}" />
+                                        <FontIcon Glyph="&#xE76C;"
+                                                  FontSize="10"
+                                                  Foreground="{ThemeResource AccentBrush}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding MouseBindings}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{ThemeResource GlassSurfaceSubtleBrush}"
+                                                    BorderBrush="{ThemeResource GlassStrokeSubtleBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="9"
+                                                    Padding="10,8"
+                                                    Margin="0,0,0,6">
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Grid.Column="0"
+                                                            Style="{StaticResource KeycapBorderStyle}"
+                                                            Width="34"
+                                                            Height="34"
+                                                            Padding="0"
+                                                            HorizontalAlignment="Center">
+                                                        <TextBlock Text="{Binding BadgeText}"
+                                                                   Foreground="{ThemeResource AccentBrush}"
+                                                                   FontSize="11.5"
+                                                                   FontWeight="SemiBold"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center" />
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{Binding Name}"
+                                                               Style="{StaticResource BodyTextStyle}"
+                                                               FontSize="12.5"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <StackPanel Grid.Column="2"
+                                                                Spacing="1"
+                                                                VerticalAlignment="Center"
+                                                                HorizontalAlignment="Right">
+                                                        <TextBlock Text="{Binding ActionTitle}"
+                                                                   Style="{StaticResource BodyTextStyle}"
+                                                                   FontSize="12"
+                                                                   FontWeight="SemiBold"
+                                                                   TextAlignment="Right"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   MaxWidth="150" />
+                                                        <TextBlock Text="{Binding ActionMeta}"
+                                                                   Style="{StaticResource CaptionTextStyle}"
+                                                                   FontSize="10.5"
+                                                                   TextAlignment="Right"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   MaxWidth="150" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="Mouse buttons, click timing, and Camera Flick calibration."
+                                           Style="{StaticResource CaptionTextStyle}"
+                                           FontSize="11" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="KeyboardSummaryCard"
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                Style="{StaticResource DashboardCardButtonStyle}"
+                                Click="NavigateKeyboard_Click"
+                                AutomationProperties.Name="Keyboard bindings summary. Manage keyboard bindings.">
+                            <StackPanel Spacing="14">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource SectionIconBadgeStyle}">
+                                        <FontIcon Glyph="&#xE765;"
+                                                  FontSize="15"
+                                                  Foreground="{ThemeResource AccentBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="Keyboard bindings" Style="{StaticResource SectionTitleStyle}" />
+                                        <TextBlock Text="{Binding KeyboardBindingCountText}"
+                                                   Style="{StaticResource CaptionTextStyle}"
+                                                   FontSize="11" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2"
+                                                Orientation="Horizontal"
+                                                Spacing="4"
+                                                VerticalAlignment="Center">
+                                        <TextBlock Text="Manage"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{ThemeResource AccentBrush}" />
+                                        <FontIcon Glyph="&#xE76C;"
+                                                  FontSize="10"
+                                                  Foreground="{ThemeResource AccentBrush}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid>
+                                    <ItemsControl ItemsSource="{Binding OverviewKeyboardBindings}"
+                                                  Visibility="{Binding HasOverviewKeyboardBindings, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{ThemeResource GlassSurfaceSubtleBrush}"
+                                                        BorderBrush="{ThemeResource GlassStrokeSubtleBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="9"
+                                                        Padding="10,8"
+                                                        Margin="0,0,0,6">
+                                                    <Grid ColumnSpacing="10">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0"
+                                                                Style="{StaticResource KeycapBorderStyle}"
+                                                                MinWidth="64"
+                                                                Padding="8,5"
+                                                                HorizontalAlignment="Left">
+                                                            <TextBlock Text="{Binding KeyName}"
+                                                                       Foreground="{ThemeResource AccentBrush}"
+                                                                       FontSize="11.5"
+                                                                       FontWeight="SemiBold"
+                                                                       HorizontalAlignment="Center" />
+                                                        </Border>
+                                                        <StackPanel Grid.Column="1"
+                                                                    Spacing="1"
+                                                                    VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding ActionTitle}"
+                                                                       Style="{StaticResource BodyTextStyle}"
+                                                                       FontSize="12"
+                                                                       FontWeight="SemiBold"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding ActionMeta}"
+                                                                       Style="{StaticResource CaptionTextStyle}"
+                                                                       FontSize="10.5"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Border Style="{StaticResource EmptyStatePanelStyle}"
+                                            Visibility="{Binding HasOverviewKeyboardBindings, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
+                                        <StackPanel Spacing="6"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    Padding="8">
+                                            <FontIcon Glyph="&#xE765;"
+                                                      FontSize="22"
+                                                      Foreground="{ThemeResource TextTertiaryBrush}"
+                                                      HorizontalAlignment="Center" />
+                                            <TextBlock Text="No keyboard bindings in this profile."
+                                                       Style="{StaticResource BodyTextStyle}"
+                                                       FontWeight="SemiBold"
+                                                       TextAlignment="Center" />
+                                            <TextBlock Text="Open Keyboard to capture a key and assign an action."
+                                                       Style="{StaticResource CaptionTextStyle}"
+                                                       FontSize="11"
+                                                       TextAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <TextBlock Text="Captured keys, macros, and Fire Key actions for the active profile."
+                                           Style="{StaticResource CaptionTextStyle}"
+                                           FontSize="11" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
             </StackPanel>
         </Grid>
     </ScrollViewer>

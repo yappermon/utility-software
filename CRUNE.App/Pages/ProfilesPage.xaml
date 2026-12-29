@@ -5,116 +5,212 @@
     NavigationCacheMode="Required"
     Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="32,24,32,32"
+        <Grid x:Name="ProfilesRoot"
+              Margin="32,24,32,32"
               MaxWidth="1040"
-              HorizontalAlignment="Stretch">
+              HorizontalAlignment="Stretch"
+              SizeChanged="ProfilesRoot_SizeChanged">
             <StackPanel Spacing="20">
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Profiles &amp; device" Style="{StaticResource PageTitleStyle}" />
-                    <TextBlock Text="Switch saved input maps, create or remove a profile slot, and review device compatibility."
+                    <TextBlock Text="Profiles" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="Switch saved input maps, create or remove a profile slot, and reset the active profile."
                                Style="{StaticResource PageDescriptionStyle}" />
                 </StackPanel>
 
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="16">
-                        <StackPanel Spacing="4">
+                <StackPanel Spacing="10">
+                    <Grid x:Name="SavedProfilesHeaderGrid" ColumnSpacing="12" RowSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel x:Name="SavedProfilesHeaderText"
+                                    Grid.Row="0"
+                                    Grid.Column="0"
+                                    Grid.ColumnSpan="2"
+                                    Spacing="3">
                             <TextBlock Text="Saved profiles" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text="Four fixed slots preserve compatibility with the V7 profiles.ini format. Remove a profile to free a slot."
+                            <TextBlock Text="Four fixed slots keep compatibility with the existing profiles.ini format."
                                        Style="{StaticResource CaptionTextStyle}" />
                         </StackPanel>
+                        <Border x:Name="SavedProfilesCountBadge"
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                Style="{StaticResource StatusPillStyle}"
+                                HorizontalAlignment="Left">
+                            <TextBlock Text="{Binding SavedProfileCountText}"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="{ThemeResource AccentBrush}" />
+                        </Border>
+                    </Grid>
 
-                        <ItemsControl ItemsSource="{Binding ProfileSlots}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <ItemsWrapGrid MaximumRowsOrColumns="2" Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource RowCardStyle}" Padding="14" Margin="0,0,10,10" Width="330">
-                                        <StackPanel Spacing="10">
-                                            <Grid ColumnSpacing="8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Name}"
-                                                           Style="{StaticResource BodyTextStyle}"
-                                                           FontWeight="SemiBold"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           VerticalAlignment="Center" />
-                                                <Border Grid.Column="1"
-                                                        Background="{ThemeResource TagBadgeBrush}"
-                                                        CornerRadius="5"
-                                                        Padding="6,2"
-                                                        VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding StatusLabel}"
-                                                               FontSize="9"
+                    <ItemsRepeater ItemsSource="{Binding ProfileSlots}">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout MinItemWidth="300"
+                                               MinRowSpacing="12"
+                                               MinColumnSpacing="12"
+                                               ItemsStretch="Fill" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource RowCardStyle}" Padding="16" MinHeight="164">
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding SlotLabel}"
+                                                       Style="{StaticResource CaptionTextStyle}"
+                                                       FontSize="10.5"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" />
+                                            <Grid Grid.Column="1">
+                                                <Border Background="{ThemeResource AccentSubtleBrush}"
+                                                        BorderBrush="{ThemeResource AccentBorderBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="7"
+                                                        Padding="8,3"
+                                                        Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                    <TextBlock Text="ACTIVE"
+                                                               FontSize="9.5"
                                                                FontWeight="SemiBold"
                                                                Foreground="{ThemeResource AccentBrush}" />
                                                 </Border>
+                                                <Border Background="{ThemeResource TagBadgeBrush}"
+                                                        BorderBrush="{ThemeResource GlassStrokeSubtleBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="7"
+                                                        Padding="8,3"
+                                                        Visibility="{Binding IsSaved, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                    <TextBlock Text="SAVED"
+                                                               FontSize="9.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{ThemeResource TextSecondaryBrush}" />
+                                                </Border>
+                                                <Border Background="{ThemeResource GlassSurfaceSubtleBrush}"
+                                                        BorderBrush="{ThemeResource GlassStrokeSubtleBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="7"
+                                                        Padding="8,3"
+                                                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                    <TextBlock Text="EMPTY"
+                                                               FontSize="9.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{ThemeResource TextTertiaryBrush}" />
+                                                </Border>
                                             </Grid>
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <Button Content="Use profile"
-                                                        Style="{StaticResource QuietButtonStyle}"
-                                                        Command="{Binding SelectCommand}" />
-                                                <Button Content="Remove"
-                                                        Style="{StaticResource QuietButtonStyle}"
-                                                        IsEnabled="{Binding CanRemove}"
-                                                        Tag="{Binding Index}"
-                                                        Click="RemoveProfile_Click" />
-                                            </StackPanel>
+                                        </Grid>
+
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="{Binding Name}"
+                                                       Style="{StaticResource CardTitleStyle}"
+                                                       FontSize="15"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Hint}"
+                                                       Style="{StaticResource CaptionTextStyle}"
+                                                       FontSize="11" />
                                         </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
 
-                        <Grid ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox x:Name="ProfileName"
-                                     Style="{StaticResource AppTextBoxStyle}"
-                                     PlaceholderText="New profile name"
-                                     AutomationProperties.Name="New profile name" />
-                            <Button Grid.Column="1"
-                                    Content="Create profile"
-                                    Style="{StaticResource PrimaryButtonStyle}"
-                                    Click="CreateProfile_Click" />
-                        </Grid>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                            <Button Content="Use profile"
+                                                    Style="{StaticResource QuietButtonStyle}"
+                                                    IsEnabled="{Binding CanUse}"
+                                                    Command="{Binding SelectCommand}" />
+                                            <Button Content="Remove"
+                                                    Style="{StaticResource DangerQuietButtonStyle}"
+                                                    IsEnabled="{Binding CanRemove}"
+                                                    Tag="{Binding Index}"
+                                                    Click="RemoveProfile_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </StackPanel>
 
-                        <Button Content="Reset active profile"
-                                Style="{StaticResource QuietButtonStyle}"
-                                HorizontalAlignment="Left"
-                                Command="{Binding ResetProfileCommand}" />
-                    </StackPanel>
-                </Border>
+                <Grid x:Name="ManageGrid" ColumnSpacing="12" RowSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
 
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="Device &amp; settings" Style="{StaticResource SectionTitleStyle}" />
-                        <TextBlock Text="Keyboard remapping uses standard Windows keyboard input. Cosmic Byte Vanth RGB or firmware controls are not available."
-                                   Style="{StaticResource CaptionTextStyle}" />
-                        <TextBlock Text="Mouse vendor software, when installed:"
-                                   Style="{StaticResource BodyTextStyle}"
-                                   FontWeight="SemiBold" />
-                        <Button Content="Open Kreo Harpy software"
-                                Style="{StaticResource QuietButtonStyle}"
-                                HorizontalAlignment="Left"
-                                Click="OpenKreo_Click" />
-                        <TextBlock Text="Settings file:"
-                                   Style="{StaticResource BodyTextStyle}"
-                                   FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding SettingsPath}"
-                                   Style="{StaticResource CaptionTextStyle}"
-                                   FontSize="11" />
-                        <TextBlock Text="CRUNE keeps the existing profiles.ini path and format. A malformed setting is skipped with a visible warning; file access errors are reported in the status panel."
-                                   Style="{StaticResource CaptionTextStyle}"
-                                   FontSize="11" />
-                    </StackPanel>
-                </Border>
+                    <Border x:Name="CreateCard"
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource SectionIconBadgeStyle}">
+                                    <FontIcon Glyph="&#xE710;"
+                                              FontSize="14"
+                                              Foreground="{ThemeResource AccentBrush}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Create profile" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock Text="Uses the first empty slot and makes the new profile active."
+                                               Style="{StaticResource CaptionTextStyle}" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ProfileName"
+                                         Style="{StaticResource AppTextBoxStyle}"
+                                         PlaceholderText="New profile name"
+                                         KeyDown="ProfileName_KeyDown"
+                                         AutomationProperties.Name="New profile name" />
+                                <Button Grid.Column="1"
+                                        Content="Create profile"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Click="CreateProfile_Click" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="ResetCard"
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource SectionIconBadgeStyle}">
+                                    <FontIcon Glyph="&#xE777;"
+                                              FontSize="14"
+                                              Foreground="{ThemeResource AccentBrush}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Reset active profile" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock Text="Clear bindings and restore the standard click timing for the active profile."
+                                               Style="{StaticResource CaptionTextStyle}" />
+                                </StackPanel>
+                            </Grid>
+                            <Button Content="Reset active profile"
+                                    Style="{StaticResource DangerQuietButtonStyle}"
+                                    HorizontalAlignment="Left"
+                                    Command="{Binding ResetProfileCommand}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </StackPanel>
         </Grid>
     </ScrollViewer>

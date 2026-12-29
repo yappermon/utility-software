@@ -2,9 +2,11 @@
     x:Class="CRUNE.App.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:Microsoft.UI.Xaml.Controls">
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:services="using:CRUNE.App.Services">
     <Application.Resources>
         <ResourceDictionary>
+            <services:BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
             <ResourceDictionary.MergedDictionaries>
                 <controls:XamlControlsResources />
                 <ResourceDictionary Source="Themes/Theme.xaml" />

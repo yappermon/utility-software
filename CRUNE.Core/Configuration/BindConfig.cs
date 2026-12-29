@@ -80,8 +80,11 @@ public static class ActionCatalog
         new ActionInfo(BindAction.CameraFlick, "Camera Flick (saved direction)", "Macros", "FLICK", "Use the saved default direction")
     });
 
+    private static readonly IReadOnlyDictionary<BindAction, ActionInfo> ByAction =
+        All.ToDictionary(item => item.Action);
+
     public static ActionInfo Get(BindAction action) =>
-        All.FirstOrDefault(item => item.Action == action) ?? All[0];
+        ByAction.TryGetValue(action, out var info) ? info : All[0];
 }
 
 public sealed class MouseProfile(string name)
