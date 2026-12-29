@@ -1,0 +1,140 @@
+<UserControl
+    x:Class="CRUNE.App.Controls.BindingSelector"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CRUNE.App.Controls"
+    HorizontalAlignment="Stretch"
+    HorizontalContentAlignment="Stretch">
+    <UserControl.Resources>
+        <DataTemplate x:Key="ActionOptionTemplate">
+            <Grid ColumnSpacing="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Title}"
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           Foreground="{ThemeResource TextPrimaryBrush}"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding Tag}"
+                           FontSize="9.5"
+                           Foreground="{ThemeResource TextSecondaryBrush}"
+                           VerticalAlignment="Center" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Button x:Name="SelectorButton"
+            Style="{StaticResource BindingSelectorButtonStyle}"
+            HorizontalAlignment="Stretch"
+            AutomationProperties.Name="Assigned action"
+            ToolTipService.ToolTip="Change assigned action">
+        <Button.Flyout>
+            <Flyout x:Name="ActionsFlyout"
+                    Placement="BottomEdgeAlignedLeft"
+                    FlyoutPresenterStyle="{StaticResource GlassFlyoutPresenterStyle}"
+                    Opening="ActionsFlyout_Opening"
+                    Opened="ActionsFlyout_Opened"
+                    Closed="ActionsFlyout_Closed">
+                <Border x:Name="FlyoutSurface"
+                        Width="440"
+                        Padding="18">
+                    <Grid RowSpacing="14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Spacing="3">
+                            <TextBlock x:Name="FlyoutTitle"
+                                       Text="Assign action"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       Foreground="{ThemeResource TextPrimaryBrush}" />
+                            <TextBlock x:Name="FlyoutSubtitle"
+                                       Text="Binding updates immediately and is saved to the active profile."
+                                       FontSize="11.5"
+                                       Foreground="{ThemeResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <controls:SegmentedControl x:Name="CategoryTabs"
+                                                   Grid.Row="1"
+                                                   SelectedIndex="-1"
+                                                   SelectionChanged="CategoryTabs_SelectionChanged"
+                                                   AutomationProperties.Name="Action category" />
+
+                        <ScrollViewer Grid.Row="2"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      MaxHeight="300"
+                                      Padding="0,0,4,0">
+                            <Grid x:Name="OptionsHost" ColumnSpacing="8" RowSpacing="8" />
+                        </ScrollViewer>
+
+                        <TextBlock Grid.Row="3"
+                                   Text="Arrow keys move between options. Enter or Space assigns and closes; Esc cancels."
+                                   FontSize="11"
+                                   Foreground="{ThemeResource TextTertiaryBrush}"
+                                   TextWrapping="Wrap" />
+                    </Grid>
+                </Border>
+            </Flyout>
+        </Button.Flyout>
+
+        <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Border x:Name="AccentMark"
+                    Grid.Column="0"
+                    Width="4"
+                    Height="24"
+                    CornerRadius="2"
+                    Background="{ThemeResource AccentGradientBrush}"
+                    VerticalAlignment="Center"
+                    RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <ScaleTransform x:Name="AccentScale" ScaleY="1" />
+                </Border.RenderTransform>
+            </Border>
+
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock x:Name="ActionTitle"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{ThemeResource TextPrimaryBrush}"
+                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock x:Name="CategoryLabel"
+                               FontSize="11"
+                               Foreground="{ThemeResource TextSecondaryBrush}"
+                               VerticalAlignment="Center" />
+                    <Border Background="{ThemeResource TagBadgeBrush}"
+                            CornerRadius="4"
+                            Padding="5,1"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="TagLabel"
+                                   FontSize="9"
+                                   FontWeight="SemiBold"
+                                   Foreground="{ThemeResource TextSecondaryBrush}" />
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+
+            <FontIcon Grid.Column="2"
+                      Glyph="&#xE70D;"
+                      FontSize="10"
+                      Foreground="{ThemeResource TextTertiaryBrush}"
+                      VerticalAlignment="Center" />
+        </Grid>
+    </Button>
+</UserControl>

@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using CRUNE.App.Services;
 using CRUNE.App.ViewModels;
 using CRUNE.App.Windows;
+using CRUNE.Core.Configuration;
 using CRUNE.Core.Input;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
@@ -21,13 +23,13 @@ public sealed partial class MainWindow : Window
 
     private readonly InputRemappingService _input = new();
     private readonly MainViewModel _viewModel;
+    private readonly ThemeService _themeService;
     private readonly WindowController _windowController;
     private readonly (RadioButton Button, TextBlock Label, Grid Content)[] _navItems;
     private NavigationSection _currentSection = NavigationSection.Overview;
     private bool _sidebarExpanded = true;
     private bool _navigationReady;
     private bool _closedByExit;
-    private bool _customTitleBarActive;
 
     public MainWindow()
     {
@@ -44,6 +46,9 @@ public sealed partial class MainWindow : Window
 
         _windowController = new WindowController(WindowInterop.GetHandle(this));
         _viewModel = new MainViewModel(_input);
+        _themeService = new ThemeService(RootLayout, _viewModel.ThemePreference);
+        _themeService.EffectiveThemeChanged += OnEffectiveThemeChanged;
+        _viewModel.ThemePreferenceChanged += OnThemePreferenceChanged;
         RootLayout.DataContext = _viewModel;
 
         _windowController.ToggleRequested += ToggleEnabled;
@@ -100,19 +105,24 @@ public sealed partial class MainWindow : Window
             {
                 ExtendsContentIntoTitleBar = true;
                 SetTitleBar(AppTitleBar);
-                _customTitleBarActive = true;
                 ApplyTitleBarColors();
             }
             else
             {
                 UseNativeTitleBar();
+                ApplyTitleBarColors();
             }
         }
         catch (Exception ex) when (ex is COMException or InvalidOperationException)
         {
             UseNativeTitleBar();
+            ApplyTitleBarColors();
         }
     }
+
+    private void OnThemePreferenceChanged(UiTheme preference) => _themeService.Apply(preference);
+
+    private void OnEffectiveThemeChanged(ElementTheme theme) => ApplyTitleBarColors(theme);
 
     private void RootLayout_SizeChanged(object sender, SizeChangedEventArgs e) =>
         UpdateFooterLayout(e.NewSize.Width);
@@ -125,31 +135,34 @@ public sealed partial class MainWindow : Window
 
     private void UseNativeTitleBar()
     {
-        _customTitleBarActive = false;
         ExtendsContentIntoTitleBar = false;
         AppTitleBar.Visibility = Visibility.Collapsed;
         TitleBarRow.Height = new GridLength(0);
     }
 
-    private void ApplyTitleBarColors()
+    private void ApplyTitleBarColors(ElementTheme? requestedTheme = null)
     {
-        if (!_customTitleBarActive) return;
-
-        var titleBar = AppWindow.TitleBar;
-        titleBar.ButtonBackgroundColor = Colors.Transparent;
-        titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
-        titleBar.ButtonHoverBackgroundColor = GetColor("SurfaceHoverColor");
-        titleBar.ButtonPressedBackgroundColor = GetColor("SurfaceRaisedColor");
-        titleBar.ButtonForegroundColor = GetColor("TextSecondaryColor");
-        titleBar.ButtonHoverForegroundColor = GetColor("TextPrimaryColor");
-        titleBar.ButtonPressedForegroundColor = GetColor("TextPrimaryColor");
-        titleBar.ButtonInactiveForegroundColor = GetColor("TextTertiaryColor");
-    }
-
-    private static Color GetColor(string key)
-    {
-        var value = Application.Current.Resources[key];
-        return value is Color color ? color : Colors.Transparent;
+        var theme = requestedTheme ?? _themeService.EffectiveTheme;
+        try
+        {
+            var titleBar = AppWindow.TitleBar;
+            titleBar.BackgroundColor = ThemePalette.GetColor("TitleBarBackgroundColorBrush", theme);
+            titleBar.ForegroundColor = ThemePalette.GetColor("TitleBarForegroundColorBrush", theme);
+            titleBar.InactiveBackgroundColor = ThemePalette.GetColor("TitleBarBackgroundColorBrush", theme);
+            titleBar.InactiveForegroundColor = ThemePalette.GetColor("TitleBarInactiveColorBrush", theme);
+            titleBar.ButtonBackgroundColor = Colors.Transparent;
+            titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+            titleBar.ButtonHoverBackgroundColor = ThemePalette.GetColor("TitleBarHoverColorBrush", theme);
+            titleBar.ButtonPressedBackgroundColor = ThemePalette.GetColor("TitleBarPressedColorBrush", theme);
+            titleBar.ButtonForegroundColor = ThemePalette.GetColor("TitleBarForegroundColorBrush", theme);
+            titleBar.ButtonHoverForegroundColor = ThemePalette.GetColor("TitleBarForegroundColorBrush", theme);
+            titleBar.ButtonPressedForegroundColor = ThemePalette.GetColor("TitleBarForegroundColorBrush", theme);
+            titleBar.ButtonInactiveForegroundColor = ThemePalette.GetColor("TitleBarInactiveColorBrush", theme);
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException)
+        {
+            // Keep standard caption colours if the window has already closed or the title bar is unavailable.
+        }
     }
 
     private void NavItem_Checked(object sender, RoutedEventArgs e)
@@ -270,6 +283,13 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex) { errors.Add(ex); }
         try { await _input.DisposeAsync(); }
+        catch (Exception ex) { errors.Add(ex); }
+        try
+        {
+            _viewModel.ThemePreferenceChanged -= OnThemePreferenceChanged;
+            _themeService.EffectiveThemeChanged -= OnEffectiveThemeChanged;
+            _themeService.Dispose();
+        }
         catch (Exception ex) { errors.Add(ex); }
         try { _windowController.Dispose(); }
         catch (Exception ex) { errors.Add(ex); }

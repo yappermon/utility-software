@@ -5,7 +5,7 @@
 - Branch: `v9-ui-redesign`, created from `v8-winui-migration` commit `c0e6808`.
 - Local and remote `v8-winui-migration`, `main`, `v7-update`, and `backup/v7-before-v8` remain unchanged.
 - Baseline verification on this branch:
-  - `dotnet test CRUNE.Tests\CRUNE.Tests.csproj --configuration Release --no-restore`: **12 passed, 0 failed**.
+  - `dotnet test CRUNE.Tests\CRUNE.Tests.csproj --configuration Release --no-restore`: **12 passed, 0 failed** at baseline; **27 passed, 0 failed** after Milestone 2/3 UI preference tests were added.
   - `dotnet build CRUNE.App\CRUNE.App.csproj --configuration Release --no-restore`: **0 warnings, 0 errors**.
 - Output location is unchanged: `CRUNE.App\bin\Release\net10.0-windows10.0.19041.0\win-x64\CRUNE.exe`.
 - V9 keeps the existing C#, .NET 10, WinUI 3 / Windows App SDK 1.8 and XAML stack.
@@ -21,62 +21,62 @@
 | Keyboard | Key capture (Esc cancels, F8/F9 reserved), search, action selection, remove; Default removes the binding | Keyboard |
 | Profiles | Four fixed V7-compatible slots; select, create, remove with confirmation, reset active profile | Profiles |
 | Windows pointer settings | Pointer speed 1-20, scroll lines 1-10, Enhance pointer precision, reset to 10/3/off | Settings |
-| Device and storage | Compatibility note, optional Kreo Harpy launcher, `profiles.ini` path and format note | Settings, under device and storage |
-| Appearance | No theme preference exists; UI is dark-only | New Appearance section in Settings |
+| Device and storage | Compatibility note, optional Kreo Harpy launcher, `profiles.ini` path and format note | Settings (device/storage placement still to be finalized in Milestone 4) |
+| Appearance | No theme preference exists at baseline; UI is dark-only | New Appearance section in Settings |
 
-### Current UI and implementation constraints
+### Baseline UI and implementation constraints
 
-- `Themes/Theme.xaml` is a single hard-coded dark palette with neon lime/orange accents. Some colours are also inline in `MainWindow.xaml`, and active navigation brushes are assigned in code-behind.
-- Pages are recreated through `Frame.Navigate` on every navigation. The shell duplicates page titles in the top bar, uses a 238 px sidebar that animates dependent layout width, and sets active navigation colours imperatively.
-- Controls rely mostly on default WinUI styling with only a few custom button/card styles. There is no shared typography, spacing, iconography, setting-row, status-badge, or empty-state system.
+- At baseline, `Themes/Theme.xaml` was a single hard-coded dark palette with neon lime/orange accents. Some colours were also inline in `MainWindow.xaml`, and active navigation brushes were assigned in code-behind.
+- At baseline, pages were recreated through `Frame.Navigate` on every navigation. The shell duplicated page titles in the top bar, used a 238 px sidebar that animated dependent layout width, and set active navigation colours imperatively.
+- Controls relied mostly on default WinUI styling with only a few custom button/card styles. There was no shared typography, spacing, iconography, setting-row, status-badge, or empty-state system.
 - `MainViewModel` owns loading, saving, input service updates, profile operations, keyboard capture, pointer settings, and navigation page data context. Profile removal uses an in-app `ContentDialog`.
 - `CRUNE.Core` owns `BindConfig`, `ActionCatalog`, `IniConfigurationStore`, `CameraFlickCalculator`, `InputRemappingService`, and `WindowsSystemSettings`. These are backend/persistence contracts and will not be rewritten.
 - `WindowController` owns tray integration, F8/F9 hotkeys, close-to-tray, and single-instance restore. `Program.cs` owns the single-instance mutex and WinUI startup.
-- `profiles.ini` must remain V7/V8-compatible. Theme preference cannot be added to it without changing that format, so it will use a separate UI-preferences file.
+- `profiles.ini` must remain V7/V8-compatible. Theme preference cannot be added to it without changing that format, so it uses a separate UI-preferences file.
 
 ### Review item: "camera" wording versus existing functionality
 
 V8 does contain a `CameraPage` and tested `CameraFlick` actions, but they are **game mouse-look macros**, not webcam or camera-device settings. The two calibration values are real saved functionality used by the existing mouse and keyboard actions.
 
-Recommended resolution: remove the Camera navigation item and Camera page from the V9 UI, preserve the existing flick actions and saved fields/behaviour, and place the two calibration controls in the Mouse page under **Mouse movement** (for example, "Turn angle" and "Counts per 360°"). If "no camera controls" is intended to remove this feature entirely, that would delete existing working functionality and is outside a UI-only redesign; please confirm before Milestone 5.
+Resolution implemented in Milestone 3: the Camera navigation item and Camera page were removed from the V9 UI, the existing flick actions and saved fields/behaviour were preserved, and the two calibration controls were placed in the Mouse page under **Advanced -> Mouse movement**.
 
 ## 3. Design Direction
 
-- **Character:** quiet, precise Windows desktop utility; neutral layered surfaces, restrained blue accent, clear hierarchy, moderate radii, generous but not empty spacing.
-- **Palette:** neutral canvas/surface/raised/border/text/muted tokens; one blue accent family; red reserved for destructive actions. No gradients, neon, glow, or decorative charts. Accent and text pairs will be contrast-checked for AA in both themes.
-- **Geometry and spacing:** 4/8 px spacing scale, 6-8 px control radii, 8-10 px cards/dialogs, 20-24 px card padding, 1 px borders, shadows only on floating elements such as dialogs/flyouts.
-- **Typography:** Windows-native Segoe UI family with a clear scale: page title 26, section title 16, body 14, secondary/caption 12; semibold used sparingly; no letter-spaced all-caps micro labels.
+- **Character:** quiet, precise Windows desktop utility with a Liquid Glass identity: layered translucent surfaces over a smooth blue-tinted gradient, clear hierarchy, moderate radii, generous but not empty spacing.
+- **Palette:** neutral canvas/surface/raised/border/text/muted tokens with one blue accent family; **smooth blue neon gradient** accents are retained for primary actions, selected navigation, and focus moments, with restrained glow rather than heavy blur or decorative charts. Red is reserved for destructive actions. Accent and text pairs are checked for contrast in both themes.
+- **Geometry and spacing:** 4/8 px spacing scale, 6-12 px control radii, 10-14 px cards/dialogs, 14-20 px card padding, 1 px glass strokes, shadows only on floating elements such as dialogs/flyouts.
+- **Typography:** Windows-native Segoe UI family with a clear scale: page title 26, section title 16, body 13-14, secondary/caption 11-12; semibold used sparingly; no letter-spaced all-caps micro labels.
 - **Icons:** one icon system (Segoe Fluent/MDL2 glyphs with Windows 10 fallback), consistent 16-20 px sizing.
-- **Motion:** short 120-180 ms opacity/translation transitions for page entry, nav selection, and dialogs; respect the system animation setting; no layout-thrashing dependent animations.
+- **Motion:** short 120-180 ms opacity/translation transitions for navigation hover/selection, flyouts, and dialogs (for example a 140 ms navigation hover fade); respect the system animation setting; no layout-thrashing dependent animations.
 - **Layout:** content uses the available width with sensible maximums and responsive reflow; controls remain comfortable at 100%, 150%, and 200% DPI.
 
 ## 4. Shared Design System
 
-Create reusable resources and controls under `CRUNE.App`:
+Implemented and extended under `CRUNE.App`:
 
-- `Themes/` theme dictionaries for Light, Dark (WinUI `Default`), and HighContrast values; shared control styles, typography, spacing, radii, and icon resources. Theme-dependent brushes use `ThemeResource`, not `StaticResource`.
-- Shell components: custom title bar with native-caption fallback, navigation item, status/remap card, page host.
-- Reusable content components: page header, section header, setting card/row, action picker, numeric slider with value readout, status badge, empty state, dialog styling, tooltips.
-- Shared button styles: primary, secondary, subtle/quiet, destructive, and icon-only; consistent focus, hover, pressed, and disabled states.
-- Controls remain standard WinUI controls (`ComboBox`, `Slider`, `ToggleSwitch`, `TextBox`, `ContentDialog`) restyled through shared resources rather than reimplemented.
+- `Themes/Theme.xaml`: Light, Dark (`Default`), and HighContrast theme dictionaries; shared glass surface/stroke/accent/navigation brushes; typography, spacing, radius, and icon resources. Theme-dependent brushes use `ThemeResource`, not `StaticResource`.
+- Shell components: custom title bar with native-caption fallback, navigation item style with animated hover overlay, status/remap footer, page host.
+- Reusable content components: page header, section header, glass card/row card, binding selector, segmented control, status pills, readout badges, buttons, flyout presenter.
+- Shared button/control styles: primary, secondary, quiet/subtle, danger, icon-only, `ActionChipStyle`, `SegmentRadioButtonStyle`, `BindingSelectorButtonStyle`, `GlassFlyoutPresenterStyle`; consistent focus, hover, pressed, and disabled states.
+- Controls remain standard WinUI controls (`RadioButton`, `Slider`, `ToggleSwitch`, `TextBox`, `ContentDialog`, `Flyout`) restyled through shared resources rather than reimplemented wholesale.
 
 ## 5. Theme System
 
-- Add `System`, `Light`, and `Dark` preferences with **System** as the default.
-- Apply the theme at the window root (`ElementTheme.Default/Light/Dark`) so changes take effect immediately without restarting. System mode follows Windows theme changes live.
-- Store the preference in a separate UI file, `%LOCALAPPDATA%\CRUNE\ui-settings.json`, with safe load/save and fallback to System on missing or invalid data. Do not touch `profiles.ini`.
-- Apply theme/root and title-bar caption colours together; ensure `ContentDialog`, flyouts, tooltips, toggles, inputs, scrollbars, and navigation all consume theme resources.
-- Keep the existing Win32 tray menu and native message boxes OS-themed; XAML surfaces and in-app dialogs are app-themed. No custom unthemed popup styling is allowed in pages.
-- Avoid theme leakage: pages and controls must not hold hard-coded hex colours or manually assigned brushes.
+- `System`, `Light`, and `Dark` preferences with **System** as the default; index order is System=0, Light=1, Dark=2.
+- Theme is applied at the window root (`ElementTheme`) so changes take effect immediately without restarting. System mode follows Windows theme changes live through `ThemeService` / `UISettings`.
+- Preference is stored in a separate UI file, `%LOCALAPPDATA%\CRUNE\ui-settings.json`, with safe load/save and fallback to System on missing or invalid/malformed data. `profiles.ini` is not touched.
+- `ThemePalette` resolves merged-dictionary title-bar colors for Dark/Light so window caption colors follow the active theme.
+- `SystemAccentColor*` keys live inside the theme dictionaries; top-level `<Color>` resources outside dictionaries break this project's XAML compiler and must be avoided.
+- Do not duplicate page XAML under `Controls/`; a stray duplicate `CRUNE.App/Controls/SpeedPage.xaml` was the cause of the Milestone 3 Settings crash and has been removed.
 
 ## 6. Application Shell and Navigation
 
 - Final navigation, in order: **Overview, Mouse, Keyboard, Profiles, Settings**.
-- Use a compact expanded sidebar and icon-only collapsed rail, with a visible selected state, tooltip labels, keyboard navigation, and no imperative brush swapping.
-- Keep remap status, active profile, pause/resume, and F8/F9 hints visible in the shell footer; bind all remap toggles to the existing gated `SetEnabledAsync` flow.
-- Host page instances with caching instead of recreating them on every navigation; remember the selected page and avoid duplicate event subscriptions.
-- Start on **Overview**; keep the existing window icon, product name, executable/project identity, single-instance behaviour, tray lifecycle, and F8/F9 handlers. Version copy may read V9 while identity keys remain protected.
-- Keep `MainWindow` responsible for wiring `InputRemappingService` and `WindowController`; do not move hook or tray logic into pages.
+- Compact expanded sidebar with a collapse toggle; selected, hover, pressed, focus, and disabled visual states are declared in `NavItemStyle` rather than assigned imperatively. Navigation hover uses an opacity transition on an overlay brush.
+- Remap status, active profile, pause/resume toggle, and F8/F9 hints are visible in the shell footer; remap toggles use the existing gated `SetEnabledAsync` flow.
+- Pages are cached with `NavigationCacheMode="Required"`; navigation remembers the selected page and avoids duplicate event subscriptions.
+- Starts on **Overview**; preserves the existing window icon, product name, executable/project identity, single-instance behaviour, tray lifecycle, and F8/F9 handlers.
+- `MainWindow` remains responsible for wiring `InputRemappingService` and `WindowController`; hook, tray, and hotkey logic stay out of pages.
 
 ## 7. Page Plans
 
@@ -86,13 +86,15 @@ Create reusable resources and controls under `CRUNE.App`:
 - Provide quick navigation to Mouse, Keyboard, and Profiles.
 - Show a compact live summary of the five mouse-button assignments and the current keyboard bindings (derived from the active profile), plus keyboard shortcut hints.
 - No invented statistics, charts, fake device data, or decorative cards.
+- **Status:** current V9 Overview shows real remap/profile state; the live assignment summary and quick navigation remain for Milestone 4.
 
 ### Mouse
 
 - Five clear binding rows/cards with mouse-button label, an accessible action picker from the existing `ActionCatalog`, and selection summaries.
 - Dedicated **Click timing** section for multi-click delay and rapid-click interval, preserving existing ranges, 1 ms steps, bindings, and save behaviour.
-- Existing mouse-movement calibration placed in an advanced/disclosed section (pending review item above), preserving angle snapping, counts bounds, and all CameraFlick action values.
+- Existing mouse-movement calibration placed in an advanced/disclosed section, preserving angle snapping, counts bounds, and all CameraFlick action values.
 - Show status/error feedback from the existing ViewModel; no invented test buttons or sensitivity features.
+- **Status:** implemented in Milestone 3, including the reusable `BindingSelector` flyout, keyboard navigation, immediate `profiles.ini` persistence, and 30-degree/25-count normalization for Camera Flick controls.
 
 ### Keyboard
 
@@ -100,20 +102,22 @@ Create reusable resources and controls under `CRUNE.App`:
 - Search box bound to `KeyboardSearch`; clear result list showing key cap, action picker, and Remove; empty state for no bindings and no search matches.
 - Preserve `Page_KeyDown` capture, focus handling, `Default` removing a binding, and all Fire Key press-hold/release behaviour in the unchanged input service.
 - Keep the page keyboard-accessible and avoid triggering capture from unrelated navigation shortcuts.
+- **Status:** implemented in Milestone 3 with `BindingSelector`, immediate persistence, reload, search filtering, Esc capture cancel, and Default/Remove removal verified.
 
 ### Profiles
 
 - Four fixed slot cards in a balanced responsive grid showing name, Active/Saved/Empty state, and Use/Remove actions. Remove continues to use the existing confirmation dialog.
 - Create-profile field/button and Reset active profile with existing validation and status messages.
 - Keep profile names, slot indices, INI format, active selection, and save calls unchanged.
-- Device compatibility and optional software links move to Settings to keep Profiles focused.
+- Device compatibility and optional software links are currently grouped on the Profiles page; final placement (`Profiles & device` vs Settings) is a Milestone 4 decision to avoid changing behaviour during Milestone 3.
 
 ### Settings
 
-- **Appearance:** System / Light / Dark selection cards or radio options; applies immediately and persists in UI preferences.
+- **Appearance:** System / Light / Dark selection; applies immediately and persists in UI preferences.
 - **Pointer and scrolling:** Windows pointer speed, scroll lines, Enhance pointer precision, and Reset to standard values, with a clear "changes Windows settings globally" note.
-- **Device and storage:** keyboard compatibility note, optional Open Kreo Harpy software, and the existing `profiles.ini` path/format explanation.
+- **Device and storage:** keyboard compatibility note, optional Open Kreo Harpy software, and the existing `profiles.ini` path/format explanation (placement pending Milestone 4 decision above).
 - No new settings without real implementations.
+- **Status:** Appearance and pointer/scrolling controls are implemented and verified in Milestone 3.
 
 ## 8. Architecture Guardrails
 
@@ -124,25 +128,22 @@ Create reusable resources and controls under `CRUNE.App`:
 
 ## 9. Milestones
 
-1. **Milestone 1 — Inspection and plan:** this document; no application/UI changes.
-2. **Milestone 2 — Design system and shell:** shared tokens/styles/components, custom title bar, cached navigation shell with the five destinations, status footer; existing feature pages remain wired while transitional placeholders are styled.
-3. **Milestone 3 — Theme support:** light/dark/system dictionaries, immediate switching, separate preference persistence, title-bar/dialog integration.
-4. **Milestone 4 — Overview:** real-state dashboard and quick actions.
-5. **Milestone 5 — Mouse:** redesigned bindings, click timing, and flick calibration relocation once approved.
-6. **Milestone 6 — Keyboard:** redesigned capture, search, binding rows, empty states.
-7. **Milestone 7 — Profiles and Settings:** profiles redesign, Appearance, pointer settings, device/storage.
-8. **Milestone 8 — Polish:** motion, responsive/DPI refinements, focus/keyboard accessibility, repeated navigation and theme-switch stability, resource cleanup.
-9. **Milestone 9 — Release verification:** full Release build, all existing tests, updated manual checklist, final review.
+1. **Milestone 1 — Inspection and plan:** this document; no application/UI changes. **Status: complete.**
+2. **Milestone 2 — Design system and shell:** shared tokens/styles/components, custom title bar, cached navigation shell with the five destinations, status footer, and base Liquid Glass shell. **Status: complete at `a0ec17b` / `v9-stable`.**
+3. **Milestone 3 — Theme system, Liquid Glass polish, and component parity:** Light/Dark/System theme dictionaries with immediate switching, live System-theme following, separate preference persistence, title-bar integration; reusable `BindingSelector` flyout with category segments and keyboard support; Camera Flick calibration relocated to Mouse -> Advanced -> Mouse movement with verified snapping and persistence; animated navigation/dashboard hover polish; resolution of the Settings crash (duplicate page XAML removed) and removal of temporary crash diagnostics. **Status: implementation and verification complete in the working tree; uncommitted and unpushed pending explicit approval.**
+4. **Milestone 4 — Page completion and remaining polish:** deeper page-level completion against Section 7, including Overview real-state assignment summaries/quick navigation, final device/storage placement decision, full keyboard/focus and responsive/DPI accessibility audit, and page-level empty/error-state polish. **Status: not started.**
+5. **Milestone 5 — Release verification and handoff:** clean Debug/Release builds, full automated test suite, manual Release checklist, documentation review, final diff review, and approved commit/push on `v9-ui-redesign`. **Status: not started.**
 
-Each milestone is built and tested before its own commit; commits are pushed only after verification on `v9-ui-redesign`. No milestone modifies `v8-winui-migration`, `main`, or V7 backups.
+Each milestone is built and tested before its own commit; commits are pushed only after verification and explicit approval on `v9-ui-redesign`. No milestone modifies `v8-winui-migration`, `main`, or V7 backups.
 
 ## 10. Verification Strategy
 
-- **Automated:** existing 12 xUnit tests must continue to pass; add focused tests only where new UI-preference logic is isolated and testable without real input injection.
-- **Build:** Release build must complete with 0 errors and 0 warnings; verify the executable remains at the existing path.
+- **Automated:** all 27 xUnit tests (12 baseline + 15 UI preference store tests) must pass; add focused tests only where new UI logic is isolated and testable without real input injection.
+- **Build:** Debug and Release builds must complete with 0 errors and 0 warnings; verify the executable remains at the existing path.
+- **Runtime UI verification:** use UIAutomation against the running app, backing up and restoring `%APPDATA%\CRUNE\profiles.ini` and `%LOCALAPPDATA%\CRUNE\ui-settings.json` around tests.
 - **Manual desktop checks:**
-  - All five navigation destinations, cached navigation, keyboard access, and repeated switching.
-  - Dark, Light, and System themes; live system-theme changes; immediate in-app switching; restart persistence; dialogs/flyouts in both themes.
+  - All five navigation destinations, cached navigation, keyboard access, hover motion, and repeated switching.
+  - Dark, Light, and System themes; live system-theme changes; immediate in-app switching; restart persistence; missing/invalid JSON fallback; dialogs/flyouts in both themes.
   - Every mouse button, action category, delay value, keyboard capture/search/remove rule, profile operation, pointer setting/reset, and status/error path.
   - Fire Key press/hold/release and rapid-click cancellation on the unchanged input service.
   - Tray restore, close-to-tray, F8/F9, single-instance restore, and clean Exit.
