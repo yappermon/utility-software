@@ -18,6 +18,7 @@ internal static class Program
     private const int WhKeyboardLl = 13;
     private const int WmMouseMove = 0x0200;
     private const int WmLeftButtonDown = 0x0201;
+    private const int WmLeftButtonUp = 0x0202;
     private const int WmKeyDown = 0x0100;
     private const ulong MagicExtraInfo = 0x4D42494E;
 
@@ -282,6 +283,18 @@ internal static class Program
         }
         results["taskDelayActualMs"] = delayResults;
 
+        results["waitableTimerHighResolution"] =
+            await MeasureWaitTimerDelaysAsync(InputWaitTimerMode.HighResolution);
+        results["waitableTimerStandard"] =
+            await MeasureWaitTimerDelaysAsync(InputWaitTimerMode.Standard);
+        results["waitableTimerTaskDelay"] =
+            await MeasureWaitTimerDelaysAsync(InputWaitTimerMode.TaskDelay);
+
+        // Rapid-click pacing, CPU, and cancellation with a fake click sender (no SendInput).
+        results["rapidClick"] = await MeasureRapidClickAsync(InputWaitTimerMode.HighResolution);
+        results["rapidClickStandardFallback"] = await MeasureRapidClickAsync(InputWaitTimerMode.Standard);
+        results["rapidClickTaskDelayFallback"] = await MeasureRapidClickAsync(InputWaitTimerMode.TaskDelay);
+
         // Hook lifecycle and idle-hook component baseline (hooks are installed briefly; no input is sent).
         var startSamples = new double[20];
         var stopSamples = new double[20];
@@ -336,6 +349,14 @@ internal static class Program
         await service.DisposeAsync();
         await boundService.DisposeAsync();
 
+        if (NtQueryTimerResolution(out _, out _, out var curResAfter) == 0)
+        {
+            results["timerResolutionAfter"] = new Dictionary<string, object?>
+            {
+                ["currentMs"] = curResAfter / 10000.0
+            };
+        }
+
         var json = JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true });
         if (!string.IsNullOrEmpty(outputPath))
         {
@@ -348,6 +369,157 @@ internal static class Program
             Console.WriteLine(json);
         }
         return 0;
+    }
+
+    private static async Task<Dictionary<string, object?>> MeasureWaitTimerDelaysAsync(
+        InputWaitTimerMode requestedMode)
+    {
+        using var timer = InputWaitTimer.CreateForMode(requestedMode);
+        var delayResults = new Dictionary<string, object?>();
+        foreach (var requestedMs in new[] { 1, 4, 8, 15, 16, 35, 100 })
+        {
+            for (var i = 0; i < 5; i++)
+                await timer.WaitAsync(TimeSpan.FromMilliseconds(requestedMs));
+            var samples = new double[40];
+            for (var i = 0; i < samples.Length; i++)
+            {
+                var sw = Stopwatch.StartNew();
+                await timer.WaitAsync(TimeSpan.FromMilliseconds(requestedMs));
+                sw.Stop();
+                samples[i] = sw.Elapsed.TotalMilliseconds;
+            }
+            delayResults[requestedMs.ToString()] = Summarize(samples, "ms");
+        }
+        return new Dictionary<string, object?>
+        {
+            ["requestedMode"] = requestedMode.ToString(),
+            ["actualMode"] = timer.Mode.ToString(),
+            ["actualMs"] = delayResults
+        };
+    }
+
+    private static async Task<Dictionary<string, object?>> MeasureRapidClickAsync(
+        InputWaitTimerMode requestedMode)
+    {
+        const int storedFireDelayMs = 16;
+        var config = new BindConfig();
+        config.Profiles[0].Bindings[MouseButtonId.Left] = BindAction.FireHold;
+        config.Profiles[0].FireDelayMs = storedFireDelayMs;
+
+        var clicks = new List<long>();
+        var clicksGate = new object();
+        bool Click(uint down, uint up, uint data)
+        {
+            lock (clicksGate)
+                clicks.Add(Stopwatch.GetTimestamp());
+            return true;
+        }
+
+        using var timer = InputWaitTimer.CreateForMode(requestedMode);
+        var service = new InputRemappingService(Click, timer);
+        service.UpdateConfiguration(config);
+        var mouseCallback = CreateDelegate<HookCallbackDelegate>(service, "ProcessMouseCallback");
+        int ActiveLoopCount() => service.ActiveRapidClickLoops;
+        int ClickCount()
+        {
+            lock (clicksGate)
+                return clicks.Count;
+        }
+        long[] SnapshotClicks()
+        {
+            lock (clicksGate)
+                return clicks.ToArray();
+        }
+
+        var mouseData = Marshal.AllocHGlobal(64);
+        try
+        {
+            Marshal.Copy(new byte[64], 0, mouseData, 64);
+
+            mouseCallback(0, WmLeftButtonDown, mouseData);
+            await Task.Delay(150);
+            while (ClickCount() < 5)
+                await Task.Delay(10);
+
+            lock (clicksGate)
+                clicks.Clear();
+
+            var process = Process.GetCurrentProcess();
+            process.Refresh();
+            var cpuStart = process.TotalProcessorTime;
+            var wallStart = Stopwatch.GetTimestamp();
+            await Task.Delay(2000);
+            var wallEnd = Stopwatch.GetTimestamp();
+            process.Refresh();
+            var cpuEnd = process.TotalProcessorTime;
+            var windowClicks = SnapshotClicks();
+            var activeThreads = process.Threads.Count;
+
+            long releaseStart = Stopwatch.GetTimestamp();
+            mouseCallback(0, WmLeftButtonUp, mouseData);
+            long releaseEnd = Stopwatch.GetTimestamp();
+
+            var spin = new SpinWait();
+            while (ActiveLoopCount() > 0 &&
+                   (Stopwatch.GetTimestamp() - releaseEnd) * NsPerTick / 1_000_000.0 < 1000)
+                spin.SpinOnce();
+            long cancelEnd = Stopwatch.GetTimestamp();
+            await Task.Delay(100);
+            var finalClicks = SnapshotClicks();
+            var clicksAfterRelease = finalClicks.Count(timestamp => timestamp > releaseEnd);
+
+            var intervals = new double[Math.Max(0, windowClicks.Length - 1)];
+            for (var i = 1; i < windowClicks.Length; i++)
+                intervals[i - 1] = (windowClicks[i] - windowClicks[i - 1]) * NsPerTick / 1_000_000.0;
+            var wallSeconds = (wallEnd - wallStart) * NsPerTick / 1_000_000_000.0;
+            var cpuSeconds = (cpuEnd - cpuStart).TotalSeconds;
+
+            var cancelLatencies = new List<double>();
+            var releaseCallbacks = new List<double>();
+            for (var trial = 0; trial < 10; trial++)
+            {
+                lock (clicksGate)
+                    clicks.Clear();
+                mouseCallback(0, WmLeftButtonDown, mouseData);
+                await Task.Delay(80);
+                while (ClickCount() < 2)
+                    await Task.Delay(5);
+                var callbackStart = Stopwatch.GetTimestamp();
+                mouseCallback(0, WmLeftButtonUp, mouseData);
+                var callbackEnd = Stopwatch.GetTimestamp();
+                releaseCallbacks.Add((callbackEnd - callbackStart) * NsPerTick);
+                spin = new SpinWait();
+                while (ActiveLoopCount() > 0 &&
+                       (Stopwatch.GetTimestamp() - callbackEnd) * NsPerTick / 1_000_000.0 < 1000)
+                    spin.SpinOnce();
+                cancelLatencies.Add((Stopwatch.GetTimestamp() - callbackEnd) * NsPerTick / 1_000_000.0);
+                await Task.Delay(20);
+            }
+
+            return new Dictionary<string, object?>
+            {
+                ["storedFireDelayMs"] = storedFireDelayMs,
+                ["requestedMode"] = requestedMode.ToString(),
+                ["actualMode"] = timer.Mode.ToString(),
+                ["effectiveDelayMs"] = RapidClickTiming.EffectiveDelayMs(storedFireDelayMs, timer.Mode),
+                ["rapidClickIntervalMs"] = intervals.Length > 0 ? Summarize(intervals, "ms") : null,
+                ["clicksInWindow"] = windowClicks.Length,
+                ["wallSeconds"] = wallSeconds,
+                ["clicksPerSecond"] = windowClicks.Length / wallSeconds,
+                ["cpuSeconds"] = cpuSeconds,
+                ["cpuPercentOfOneCore"] = cpuSeconds / wallSeconds * 100.0,
+                ["activeThreads"] = activeThreads,
+                ["releaseCallbackDurationNs"] = Summarize(releaseCallbacks.ToArray(), "ns"),
+                ["cancelLatencyMs"] = Summarize(cancelLatencies.ToArray(), "ms"),
+                ["clicksAfterRelease"] = clicksAfterRelease
+            };
+        }
+        finally
+        {
+            mouseCallback(0, WmLeftButtonUp, mouseData);
+            Marshal.FreeHGlobal(mouseData);
+            await service.DisposeAsync();
+        }
     }
 
     private static async Task<double> MeasureQueueAction(

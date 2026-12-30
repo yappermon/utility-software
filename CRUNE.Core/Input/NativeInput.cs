@@ -263,7 +263,9 @@ public sealed class InputRemappingService : IInputEngine
 
     private readonly NativeInput.MouseHookProc _mouseCallback;
     private readonly NativeInput.KeyboardHookProc _keyboardCallback;
-    private readonly Dictionary<uint, CancellationTokenSource> _rapidClicks = [];
+    private readonly Func<uint, uint, uint, bool> _sendMouseClick;
+    private readonly IInputWaitTimer _waitTimer;
+    private readonly Dictionary<uint, InputCancellation> _rapidClicks = [];
     private readonly object _rapidClicksGate = new();
     private readonly HeldInputState _heldInputs = new();
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
@@ -276,16 +278,30 @@ public sealed class InputRemappingService : IInputEngine
     private uint _hookThreadId;
     private int _enabled;
     private int _disposed;
+    private int _activeRapidClickLoops;
 
-    public InputRemappingService()
+    public InputRemappingService() : this(null, null)
+    {
+    }
+
+    internal InputRemappingService(Func<uint, uint, uint, bool>? sendMouseClick) : this(sendMouseClick, null)
+    {
+    }
+
+    internal InputRemappingService(
+        Func<uint, uint, uint, bool>? sendMouseClick,
+        IInputWaitTimer? waitTimer)
     {
         _mouseCallback = MouseCallback;
         _keyboardCallback = KeyboardCallback;
+        _sendMouseClick = sendMouseClick ?? NativeInput.SendMouseClick;
+        _waitTimer = waitTimer ?? InputWaitTimer.Shared;
     }
 
     public event Action<bool>? InputSent;
     public event Action<Exception>? Error;
     public bool IsRunning => _hookThread?.IsAlive == true;
+    internal int ActiveRapidClickLoops => Volatile.Read(ref _activeRapidClickLoops);
 
     public void SetApplicationWindow(nint handle) => _applicationWindow = handle;
 
@@ -626,7 +642,7 @@ public sealed class InputRemappingService : IInputEngine
 
     private void StartRapidClicks(uint inputId, int delayMs, BindConfig config)
     {
-        CancellationTokenSource cancellation;
+        InputCancellation cancellation;
         lock (_rapidClicksGate)
         {
             if (Volatile.Read(ref _enabled) == 0 ||
@@ -634,22 +650,26 @@ public sealed class InputRemappingService : IInputEngine
                 return;
             if (!_heldInputs.TryPress(inputId))
                 return;
-            cancellation = new CancellationTokenSource();
+            cancellation = new InputCancellation();
             _rapidClicks[inputId] = cancellation;
         }
 
         _ = Task.Run(() => RunRapidClicksAsync(inputId, delayMs, cancellation));
     }
 
-    private async Task RunRapidClicksAsync(uint inputId, int delayMs, CancellationTokenSource cancellation)
+    private async Task RunRapidClicksAsync(uint inputId, int delayMs, InputCancellation cancellation)
     {
-        var token = cancellation.Token;
         var reportedResult = false;
+        var effectiveDelayMs = RapidClickTiming.EffectiveDelayMs(delayMs, _waitTimer.Mode);
+        var delay = TimeSpan.FromMilliseconds(effectiveDelayMs);
+        Interlocked.Increment(ref _activeRapidClickLoops);
         try
         {
-            while (!token.IsCancellationRequested && Volatile.Read(ref _enabled) != 0)
+            while (true)
             {
-                var sent = NativeInput.SendMouseClick(NativeInput.LeftMouseDown, NativeInput.LeftMouseUp, 0);
+                if (cancellation.IsCancellationRequested || Volatile.Read(ref _enabled) == 0)
+                    break;
+                var sent = _sendMouseClick(NativeInput.LeftMouseDown, NativeInput.LeftMouseUp, 0);
                 if (!reportedResult || !sent)
                 {
                     InputSent?.Invoke(sent);
@@ -657,10 +677,11 @@ public sealed class InputRemappingService : IInputEngine
                 }
                 if (!sent)
                     break;
-                await Task.Delay(Math.Clamp(delayMs, 1, 250), token).ConfigureAwait(false);
+                if (!await _waitTimer.WaitAsync(delay, cancellation).ConfigureAwait(false))
+                    break;
             }
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
         }
         catch (Exception ex)
@@ -673,49 +694,59 @@ public sealed class InputRemappingService : IInputEngine
             {
                 if (_rapidClicks.TryGetValue(inputId, out var current) && ReferenceEquals(current, cancellation))
                     _rapidClicks.Remove(inputId);
-                cancellation.Dispose();
             }
+            Interlocked.Decrement(ref _activeRapidClickLoops);
         }
     }
 
     private bool StopRapidClicks(uint inputId)
     {
+        InputCancellation? cancellation;
+        bool wasHeld;
         lock (_rapidClicksGate)
         {
-            var wasHeld = _heldInputs.Release(inputId);
-            if (_rapidClicks.Remove(inputId, out var cancellation))
-                cancellation.Cancel();
-            return wasHeld;
+            wasHeld = _heldInputs.Release(inputId);
+            _rapidClicks.Remove(inputId, out cancellation);
         }
+        cancellation?.Cancel();
+        return wasHeld;
     }
 
     private void CancelRapidClicks(bool clearHeldInputs)
     {
+        List<InputCancellation>? cancellations = null;
         lock (_rapidClicksGate)
         {
             if (clearHeldInputs)
                 _heldInputs.Clear();
-            foreach (var cancellation in _rapidClicks.Values)
+            if (_rapidClicks.Count > 0)
+            {
+                cancellations = [.. _rapidClicks.Values];
+                _rapidClicks.Clear();
+            }
+        }
+        if (cancellations is not null)
+        {
+            foreach (var cancellation in cancellations)
                 cancellation.Cancel();
-            _rapidClicks.Clear();
         }
     }
 
-    private static async Task<bool> ExecuteActionAsync(
+    private async Task<bool> ExecuteActionAsync(
         BindAction action, int clickDelay, int flickAngle, bool flickRight, int countsPer360)
     {
         switch (action)
         {
             case BindAction.LeftClick:
-                return NativeInput.SendMouseClick(NativeInput.LeftMouseDown, NativeInput.LeftMouseUp, 0);
+                return _sendMouseClick(NativeInput.LeftMouseDown, NativeInput.LeftMouseUp, 0);
             case BindAction.RightClick:
-                return NativeInput.SendMouseClick(NativeInput.RightMouseDown, NativeInput.RightMouseUp, 0);
+                return _sendMouseClick(NativeInput.RightMouseDown, NativeInput.RightMouseUp, 0);
             case BindAction.MiddleClick:
-                return NativeInput.SendMouseClick(NativeInput.MiddleMouseDown, NativeInput.MiddleMouseUp, 0);
+                return _sendMouseClick(NativeInput.MiddleMouseDown, NativeInput.MiddleMouseUp, 0);
             case BindAction.Backward:
-                return NativeInput.SendMouseClick(NativeInput.XMouseDown, NativeInput.XMouseUp, NativeInput.XButton1);
+                return _sendMouseClick(NativeInput.XMouseDown, NativeInput.XMouseUp, NativeInput.XButton1);
             case BindAction.Forward:
-                return NativeInput.SendMouseClick(NativeInput.XMouseDown, NativeInput.XMouseUp, NativeInput.XButton2);
+                return _sendMouseClick(NativeInput.XMouseDown, NativeInput.XMouseUp, NativeInput.XButton2);
             case BindAction.DoubleClick:
                 return await SendMultiClickAsync(2, clickDelay).ConfigureAwait(false);
             case BindAction.TripleClick:
@@ -769,15 +800,16 @@ public sealed class InputRemappingService : IInputEngine
         }
     }
 
-    private static async Task<bool> SendMultiClickAsync(int count, int delayMs)
+    private async Task<bool> SendMultiClickAsync(int count, int delayMs)
     {
-        var delay = Math.Clamp(delayMs, 1, 250);
+        var delay = TimeSpan.FromMilliseconds(Math.Clamp(delayMs, 1, 250));
         for (var i = 0; i < count; i++)
         {
-            if (!NativeInput.SendMouseClick(NativeInput.LeftMouseDown, NativeInput.LeftMouseUp, 0))
+            if (!_sendMouseClick(NativeInput.LeftMouseDown, NativeInput.LeftMouseUp, 0))
                 return false;
-            if (i < count - 1)
-                await Task.Delay(delay).ConfigureAwait(false);
+            if (i < count - 1 &&
+                !await _waitTimer.WaitAsync(delay).ConfigureAwait(false))
+                return false;
         }
         return true;
     }
