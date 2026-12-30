@@ -1,0 +1,311 @@
+{
+    "timestampUtc":  "2026-12-30T01:24:29.0594276Z",
+    "note":  "Measured from an isolated temporary build of CRUNE.App/CRUNE.Core with only the single-instance mutex and user-data directory redirected; no production source or real user data was modified.",
+    "machine":  {
+                    "os":  "Microsoft Windows NT 10.0.19045.0",
+                    "processorCount":  4,
+                    "clr":  "4.0.30319.42000",
+                    "exe":  "temporary isolated Release build from v10-development base 3b8d6d1"
+                },
+    "startup":  [
+                    {
+                        "run":  1,
+                        "coldFirstRun":  true,
+                        "windowHandleMs":  3766.3967000000002,
+                        "overviewReadyMs":  4606.9148000000005,
+                        "workingSetMBAtReady":  138.1171875,
+                        "privateMBAtReady":  57.6015625,
+                        "visibleIdle":  {
+                                            "windowVisible":  true,
+                                            "wallSeconds":  5.0291457999999993,
+                                            "cpuSeconds":  0.046875,
+                                            "cpuPercentOfOneCore":  0.93206683329801265,
+                                            "workingSetMB":  138.109375,
+                                            "privateMB":  57.546875,
+                                            "workingSetDeltaMB":  -0.0078125,
+                                            "privateDeltaMB":  -0.0546875,
+                                            "threads":  32,
+                                            "handles":  941
+                                        }
+                    },
+                    {
+                        "run":  2,
+                        "coldFirstRun":  false,
+                        "windowHandleMs":  1122.8625,
+                        "overviewReadyMs":  1400.0687,
+                        "workingSetMBAtReady":  136.65625,
+                        "privateMBAtReady":  58.625,
+                        "visibleIdle":  {
+                                            "windowVisible":  true,
+                                            "wallSeconds":  5.010559,
+                                            "cpuSeconds":  0.046875,
+                                            "cpuPercentOfOneCore":  0.93552435965727576,
+                                            "workingSetMB":  136.5859375,
+                                            "privateMB":  58.40234375,
+                                            "workingSetDeltaMB":  -0.0703125,
+                                            "privateDeltaMB":  -0.22265625,
+                                            "threads":  32,
+                                            "handles":  945
+                                        }
+                    },
+                    {
+                        "run":  3,
+                        "coldFirstRun":  false,
+                        "windowHandleMs":  1144.9233000000002,
+                        "overviewReadyMs":  1430.4654,
+                        "workingSetMBAtReady":  137.15625,
+                        "privateMBAtReady":  59.1953125,
+                        "visibleIdle":  {
+                                            "windowVisible":  true,
+                                            "wallSeconds":  5.0062954999999993,
+                                            "cpuSeconds":  0,
+                                            "cpuPercentOfOneCore":  0,
+                                            "workingSetMB":  136.8203125,
+                                            "privateMB":  58.83984375,
+                                            "workingSetDeltaMB":  -0.3359375,
+                                            "privateDeltaMB":  -0.35546875,
+                                            "threads":  31,
+                                            "handles":  950
+                                        }
+                    },
+                    {
+                        "run":  4,
+                        "coldFirstRun":  false,
+                        "windowHandleMs":  1135.7732,
+                        "overviewReadyMs":  1491.5528000000002,
+                        "workingSetMBAtReady":  136.953125,
+                        "privateMBAtReady":  58.859375,
+                        "visibleIdle":  {
+                                            "windowVisible":  true,
+                                            "wallSeconds":  5.0045646999999995,
+                                            "cpuSeconds":  0,
+                                            "cpuPercentOfOneCore":  0,
+                                            "workingSetMB":  136.80078125,
+                                            "privateMB":  58.6953125,
+                                            "workingSetDeltaMB":  -0.15234375,
+                                            "privateDeltaMB":  -0.1640625,
+                                            "threads":  32,
+                                            "handles":  950
+                                        }
+                    },
+                    {
+                        "run":  5,
+                        "coldFirstRun":  false,
+                        "windowHandleMs":  1309.4588,
+                        "overviewReadyMs":  1690.6784,
+                        "workingSetMBAtReady":  136.390625,
+                        "privateMBAtReady":  57.08984375,
+                        "visibleIdle":  {
+                                            "windowVisible":  true,
+                                            "wallSeconds":  5.0075018999999994,
+                                            "cpuSeconds":  0.09375,
+                                            "cpuPercentOfOneCore":  1.8721910020643229,
+                                            "workingSetMB":  136.34375,
+                                            "privateMB":  56.9375,
+                                            "workingSetDeltaMB":  -0.046875,
+                                            "privateDeltaMB":  -0.15234375,
+                                            "threads":  32,
+                                            "handles":  943
+                                        }
+                    },
+                    {
+                        "run":  6,
+                        "coldFirstRun":  false,
+                        "windowHandleMs":  1272.7335,
+                        "overviewReadyMs":  1617.0355000000002,
+                        "workingSetMBAtReady":  137.5546875,
+                        "privateMBAtReady":  61.10546875,
+                        "visibleIdle":  {
+                                            "windowVisible":  true,
+                                            "wallSeconds":  5.012124,
+                                            "cpuSeconds":  0.015625,
+                                            "cpuPercentOfOneCore":  0.31174408294766848,
+                                            "workingSetMB":  137.49609375,
+                                            "privateMB":  61,
+                                            "workingSetDeltaMB":  -0.05859375,
+                                            "privateDeltaMB":  -0.10546875,
+                                            "threads":  32,
+                                            "handles":  945
+                                        }
+                    },
+                    {
+                        "run":  7,
+                        "coldFirstRun":  false,
+                        "windowHandleMs":  1263.9055,
+                        "overviewReadyMs":  1541.3685,
+                        "workingSetMBAtReady":  136.84765625,
+                        "privateMBAtReady":  59.8203125,
+                        "visibleIdle":  {
+                                            "windowVisible":  true,
+                                            "wallSeconds":  5.0178905999999994,
+                                            "cpuSeconds":  0,
+                                            "cpuPercentOfOneCore":  0,
+                                            "workingSetMB":  136.58984375,
+                                            "privateMB":  59.546875,
+                                            "workingSetDeltaMB":  -0.2578125,
+                                            "privateDeltaMB":  -0.2734375,
+                                            "threads":  33,
+                                            "handles":  946
+                                        }
+                    }
+                ],
+    "navigationMs":  {
+                         "Mouse":  [
+                                       110.5661,
+                                       169.6731,
+                                       173.1999
+                                   ],
+                         "Keyboard":  [
+                                          59.4247,
+                                          98.3292,
+                                          52.4403
+                                      ],
+                         "Profiles":  [
+                                          140.8621,
+                                          140.28900000000002,
+                                          136.7396
+                                      ],
+                         "Settings":  [
+                                          87.678300000000007,
+                                          74.6145,
+                                          91.8807
+                                      ],
+                         "Overview":  [
+                                          125.0729,
+                                          130.07930000000002,
+                                          165.9673
+                                      ]
+                     },
+    "visibleIdle":  {
+                        "windowVisible":  true,
+                        "wallSeconds":  5.0291457999999993,
+                        "cpuSeconds":  0.046875,
+                        "cpuPercentOfOneCore":  0.93206683329801265,
+                        "workingSetMB":  138.109375,
+                        "privateMB":  57.546875,
+                        "workingSetDeltaMB":  -0.0078125,
+                        "privateDeltaMB":  -0.0546875,
+                        "threads":  32,
+                        "handles":  941
+                    },
+    "hiddenIdle":  {
+                       "windowVisible":  false,
+                       "wallSeconds":  5.0024172999999994,
+                       "cpuSeconds":  0.0625,
+                       "cpuPercentOfOneCore":  1.2493959670257819,
+                       "workingSetMB":  156.21875,
+                       "privateMB":  73.47265625,
+                       "threads":  32,
+                       "handles":  925
+                   },
+    "memoryAfterNavigation":  {
+                                  "workingSetMB":  156.3671875,
+                                  "privateMB":  72.984375,
+                                  "threads":  32,
+                                  "handles":  925,
+                                  "cpuSecondsSinceStart":  6.359375
+                              },
+    "startupSummary":  {
+                           "allHandleMs":  {
+                                               "count":  7,
+                                               "min":  1122.8625,
+                                               "p50":  1263.9055,
+                                               "p95":  3766.3967000000002,
+                                               "p99":  3766.3967000000002,
+                                               "max":  3766.3967000000002,
+                                               "mean":  1573.7219285714289
+                                           },
+                           "allReadyMs":  {
+                                              "count":  7,
+                                              "min":  1400.0687,
+                                              "p50":  1541.3685,
+                                              "p95":  4606.9148000000005,
+                                              "p99":  4606.9148000000005,
+                                              "max":  4606.9148000000005,
+                                              "mean":  1968.2977285714289
+                                          },
+                           "warmHandleMs":  {
+                                                "count":  6,
+                                                "min":  1122.8625,
+                                                "p50":  1144.9233000000002,
+                                                "p95":  1309.4588,
+                                                "p99":  1309.4588,
+                                                "max":  1309.4588,
+                                                "mean":  1208.2761333333335
+                                            },
+                           "warmReadyMs":  {
+                                               "count":  6,
+                                               "min":  1400.0687,
+                                               "p50":  1491.5528000000002,
+                                               "p95":  1690.6784,
+                                               "p99":  1690.6784,
+                                               "max":  1690.6784,
+                                               "mean":  1528.5282166666668
+                                           },
+                           "warmWorkingSetMBAtReady":  {
+                                                           "count":  6,
+                                                           "min":  136.390625,
+                                                           "p50":  136.84765625,
+                                                           "p95":  137.5546875,
+                                                           "p99":  137.5546875,
+                                                           "max":  137.5546875,
+                                                           "mean":  136.92643229166666
+                                                       },
+                           "warmPrivateMBAtReady":  {
+                                                        "count":  6,
+                                                        "min":  57.08984375,
+                                                        "p50":  58.859375,
+                                                        "p95":  61.10546875,
+                                                        "p99":  61.10546875,
+                                                        "max":  61.10546875,
+                                                        "mean":  59.115885416666664
+                                                    }
+                       },
+    "navigationSummary":  {
+                              "Mouse":  {
+                                            "count":  3,
+                                            "min":  110.5661,
+                                            "p50":  169.6731,
+                                            "p95":  173.1999,
+                                            "p99":  173.1999,
+                                            "max":  173.1999,
+                                            "mean":  151.14636666666667
+                                        },
+                              "Keyboard":  {
+                                               "count":  3,
+                                               "min":  52.4403,
+                                               "p50":  59.4247,
+                                               "p95":  98.3292,
+                                               "p99":  98.3292,
+                                               "max":  98.3292,
+                                               "mean":  70.064733333333336
+                                           },
+                              "Profiles":  {
+                                               "count":  3,
+                                               "min":  136.7396,
+                                               "p50":  140.28900000000002,
+                                               "p95":  140.8621,
+                                               "p99":  140.8621,
+                                               "max":  140.8621,
+                                               "mean":  139.2969
+                                           },
+                              "Settings":  {
+                                               "count":  3,
+                                               "min":  74.6145,
+                                               "p50":  87.678300000000007,
+                                               "p95":  91.8807,
+                                               "p99":  91.8807,
+                                               "max":  91.8807,
+                                               "mean":  84.724499999999992
+                                           },
+                              "Overview":  {
+                                               "count":  3,
+                                               "min":  125.0729,
+                                               "p50":  130.07930000000002,
+                                               "p95":  165.9673,
+                                               "p99":  165.9673,
+                                               "max":  165.9673,
+                                               "mean":  140.37316666666666
+                                           }
+                          }
+}

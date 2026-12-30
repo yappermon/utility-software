@@ -1,0 +1,258 @@
+{
+  "timestampUtc": "2026-12-30T01:21:13.2316945Z",
+  "machine": {
+    "os": "Microsoft Windows 10.0.19045",
+    "osArchitecture": "X64",
+    "processArchitecture": "X64",
+    "processorCount": 4,
+    "runtime": ".NET 10.0.16",
+    "stopwatchFrequency": 10000000
+  },
+  "timerResolution": {
+    "minimumMs": 15.625,
+    "maximumMs": 0.5,
+    "currentMs": 0.9973
+  },
+  "timestampOverheadNs": {
+    "count": 20000,
+    "unit": "ns",
+    "min": 0,
+    "p50": 0,
+    "p95": 100,
+    "p99": 100,
+    "max": 2000,
+    "mean": 25.69
+  },
+  "cameraFlickCalculateDelta": {
+    "iterations": 2000000,
+    "nsPerOp": 9.3416,
+    "checksum": -100000000
+  },
+  "updateConfiguration": {
+    "count": 5000,
+    "unit": "ns",
+    "min": 6900,
+    "p50": 8600,
+    "p95": 16100,
+    "p99": 27600,
+    "max": 2039000,
+    "mean": 11587.38
+  },
+  "updateConfigurationAllocBytesPerOp": 4296,
+  "hookMouseMoveCallback": {
+    "count": 100000,
+    "unit": "ns",
+    "min": 100,
+    "p50": 300,
+    "p95": 400,
+    "p99": 900,
+    "max": 449400,
+    "mean": 288.626
+  },
+  "hookMouseButtonUnboundCallback": {
+    "count": 100000,
+    "unit": "ns",
+    "min": 300,
+    "p50": 400,
+    "p95": 800,
+    "p99": 1700,
+    "max": 163300,
+    "mean": 558.187
+  },
+  "hookKeyboardUnboundCallback": {
+    "count": 100000,
+    "unit": "ns",
+    "min": 200,
+    "p50": 400,
+    "p95": 600,
+    "p99": 1700,
+    "max": 180100,
+    "mean": 456.669
+  },
+  "callbackSink": 0,
+  "hookMouseMoveAllocBytesPerEvent": 48.00896,
+  "hookMouseButtonAllocBytesPerEvent": 120.06328,
+  "hookKeyboardAllocBytesPerEvent": 80.01344,
+  "hookMouseInjectedFastPath": {
+    "count": 100000,
+    "unit": "ns",
+    "min": 100,
+    "p50": 200,
+    "p95": 300,
+    "p99": 800,
+    "max": 1022200,
+    "mean": 226.718
+  },
+  "configLoad": {
+    "count": 2000,
+    "unit": "ns",
+    "min": 213100,
+    "p50": 327700,
+    "p95": 583700,
+    "p99": 1152500,
+    "max": 4893500,
+    "mean": 353082.8
+  },
+  "configSave": {
+    "count": 300,
+    "unit": "ns",
+    "min": 1740400,
+    "p50": 2223700,
+    "p95": 4694400,
+    "p99": 5990700,
+    "max": 16388900,
+    "mean": 2593544.3333333335
+  },
+  "configLoadAllocBytesPerOp": 15579.2,
+  "uiSettingsLoad": {
+    "count": 2000,
+    "unit": "ns",
+    "min": 205300,
+    "p50": 295800,
+    "p95": 506300,
+    "p99": 1185400,
+    "max": 6140900,
+    "mean": 334311.3
+  },
+  "uiSettingsSave": {
+    "count": 200,
+    "unit": "ns",
+    "min": 1776100,
+    "p50": 1981600,
+    "p95": 4246600,
+    "p99": 6802000,
+    "max": 9425800,
+    "mean": 2366865
+  },
+  "taskRunDispatch": {
+    "count": 1000,
+    "unit": "ns",
+    "min": 300,
+    "p50": 600,
+    "p95": 700,
+    "p99": 2200,
+    "max": 154300,
+    "mean": 745.3
+  },
+  "macroQueueActionDispatch": {
+    "count": 1000,
+    "unit": "us",
+    "min": 0.5,
+    "p50": 2.3,
+    "p95": 5.3,
+    "p99": 17.7,
+    "max": 74.5,
+    "mean": 2.9527000000000103
+  },
+  "macroQueueActionBatch": {
+    "iterations": 2000,
+    "completed": 2000,
+    "elapsedMs": 15.5451,
+    "throughputPerSecond": 128657.90506333185,
+    "allocatedBytesPerAction": 264.7
+  },
+  "taskDelayActualMs": {
+    "1": {
+      "count": 80,
+      "unit": "ms",
+      "min": 14.1739,
+      "p50": 15.9113,
+      "p95": 16.8007,
+      "p99": 17.9378,
+      "max": 17.9378,
+      "mean": 15.793817499999994
+    },
+    "4": {
+      "count": 80,
+      "unit": "ms",
+      "min": 14.3465,
+      "p50": 15.9349,
+      "p95": 16.1419,
+      "p99": 16.6221,
+      "max": 16.6221,
+      "mean": 15.78698
+    },
+    "8": {
+      "count": 80,
+      "unit": "ms",
+      "min": 14.7544,
+      "p50": 15.847,
+      "p95": 16.142,
+      "p99": 16.3275,
+      "max": 16.3275,
+      "mean": 15.669773750000008
+    },
+    "15": {
+      "count": 80,
+      "unit": "ms",
+      "min": 14.7628,
+      "p50": 15.9401,
+      "p95": 29.8494,
+      "p99": 30.271,
+      "max": 30.271,
+      "mean": 16.85218
+    },
+    "16": {
+      "count": 80,
+      "unit": "ms",
+      "min": 15.9762,
+      "p50": 30.8906,
+      "p95": 31.4015,
+      "p99": 31.8105,
+      "max": 31.8105,
+      "mean": 28.148720000000004
+    },
+    "35": {
+      "count": 80,
+      "unit": "ms",
+      "min": 45.6115,
+      "p50": 46.8428,
+      "p95": 47.9395,
+      "p99": 48.3152,
+      "max": 48.3152,
+      "mean": 46.87206875
+    },
+    "100": {
+      "count": 80,
+      "unit": "ms",
+      "min": 104.6518,
+      "p50": 109.8606,
+      "p95": 111.8409,
+      "p99": 119.3467,
+      "max": 119.3467,
+      "mean": 109.91263374999998
+    }
+  },
+  "hookStartLatency": {
+    "count": 20,
+    "unit": "ms",
+    "min": 0.3031,
+    "p50": 0.377,
+    "p95": 0.4986,
+    "p99": 8.2579,
+    "max": 8.2579,
+    "mean": 0.778115
+  },
+  "hookStopLatency": {
+    "count": 20,
+    "unit": "ms",
+    "min": 0.0519,
+    "p50": 0.1287,
+    "p95": 0.4199,
+    "p99": 5.1251,
+    "max": 5.1251,
+    "mean": 0.37893
+  },
+  "hookIdle": {
+    "baselineWorkingSetMB": 37.3359375,
+    "baselinePrivateMB": 12.93359375,
+    "baselineThreads": 13,
+    "activeWorkingSetMB": 37.01953125,
+    "activePrivateMB": 12.41796875,
+    "activeThreads": 14,
+    "measurementWallSeconds": 5.0090267,
+    "cpuSecondsOverInterval": 0.015625,
+    "cpuPercentOfOneCore": 0.31193684793095633,
+    "cpuPercentOfSystem": 0.07798421198273908
+  }
+}

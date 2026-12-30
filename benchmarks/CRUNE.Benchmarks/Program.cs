@@ -1,0 +1,385 @@
+using System.Diagnostics;
+using System.Linq.Expressions;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using CRUNE.Core.CameraFlick;
+using CRUNE.Core.Configuration;
+using CRUNE.Core.Input;
+
+namespace CRUNE.Benchmarks;
+
+internal static class Program
+{
+    private delegate nint HookCallbackDelegate(int code, nuint message, nint data);
+    private delegate void QueueActionDelegate(BindAction action, BindConfig config);
+
+    private const int WhMouseLl = 14;
+    private const int WhKeyboardLl = 13;
+    private const int WmMouseMove = 0x0200;
+    private const int WmLeftButtonDown = 0x0201;
+    private const int WmKeyDown = 0x0100;
+    private const ulong MagicExtraInfo = 0x4D42494E;
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtQueryTimerResolution(out uint minimum, out uint maximum, out uint current);
+
+    private static readonly double NsPerTick = 1_000_000_000.0 / Stopwatch.Frequency;
+
+    private static async Task<int> Main(string[] args)
+    {
+        var outputPath = args.Length > 0 ? args[0] : null;
+        var results = new Dictionary<string, object?>
+        {
+            ["timestampUtc"] = DateTime.UtcNow.ToString("o"),
+            ["machine"] = new Dictionary<string, object?>
+            {
+                ["os"] = RuntimeInformation.OSDescription,
+                ["osArchitecture"] = RuntimeInformation.OSArchitecture.ToString(),
+                ["processArchitecture"] = RuntimeInformation.ProcessArchitecture.ToString(),
+                ["processorCount"] = Environment.ProcessorCount,
+                ["runtime"] = RuntimeInformation.FrameworkDescription,
+                ["stopwatchFrequency"] = Stopwatch.Frequency
+            }
+        };
+
+        // Timer resolution is queried read-only; no process/system timer settings are changed.
+        if (NtQueryTimerResolution(out var minRes, out var maxRes, out var curRes) == 0)
+        {
+            results["timerResolution"] = new Dictionary<string, object?>
+            {
+                ["minimumMs"] = minRes / 10000.0,
+                ["maximumMs"] = maxRes / 10000.0,
+                ["currentMs"] = curRes / 10000.0
+            };
+        }
+
+        // Timestamp loop overhead baseline (included in per-call raw measurements below).
+        var overhead = new double[20_000];
+        for (var i = 0; i < overhead.Length; i++)
+        {
+            var t0 = Stopwatch.GetTimestamp();
+            var t1 = Stopwatch.GetTimestamp();
+            overhead[i] = (t1 - t0) * NsPerTick;
+        }
+        results["timestampOverheadNs"] = Summarize(overhead, "ns");
+
+        // Trivial math: batch throughput, no per-call timestamp overhead.
+        const int flickIterations = 2_000_000;
+        long flickAcc = 0;
+        var flickSw = Stopwatch.StartNew();
+        for (var i = 0; i < flickIterations; i++)
+            flickAcc += CameraFlickCalculator.CalculateDelta(30 + (i % 12) * 30, 1200, (i & 1) == 0);
+        flickSw.Stop();
+        results["cameraFlickCalculateDelta"] = new Dictionary<string, object?>
+        {
+            ["iterations"] = flickIterations,
+            ["nsPerOp"] = flickSw.Elapsed.TotalNanoseconds / flickIterations,
+            ["checksum"] = flickAcc
+        };
+
+        // Memory allocation baseline for config snapshots.
+        var config = new BindConfig();
+        var service = new InputRemappingService();
+        service.UpdateConfiguration(config);
+
+        var updateConfigStats = MeasurePerCall(200, 5000, () => service.UpdateConfiguration(config));
+        results["updateConfiguration"] = updateConfigStats;
+
+        long allocBefore = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 2000; i++)
+            service.UpdateConfiguration(config);
+        long allocAfter = GC.GetAllocatedBytesForCurrentThread();
+        results["updateConfigurationAllocBytesPerOp"] = (allocAfter - allocBefore) / 2000.0;
+
+        // Private hook callback hot path. No hooks are installed and no input is injected or moved.
+        var mouseCallback = CreateDelegate<HookCallbackDelegate>(service, "ProcessMouseCallback");
+        var keyboardCallback = CreateDelegate<HookCallbackDelegate>(service, "ProcessKeyboardCallback");
+        var mouseData = Marshal.AllocHGlobal(64);
+        var keyboardData = Marshal.AllocHGlobal(64);
+        try
+        {
+            Marshal.Copy(new byte[64], 0, mouseData, 64);
+            Marshal.Copy(new byte[64], 0, keyboardData, 64);
+            Marshal.WriteInt32(keyboardData, 0, 0x41); // VK_A, unbound in benchmark config.
+
+            long sink = 0;
+            var mouseMove = MeasurePerCall(2000, 100_000, () => { sink += mouseCallback(0, WmMouseMove, mouseData); });
+            results["hookMouseMoveCallback"] = mouseMove;
+
+            var mouseButton = MeasurePerCall(2000, 100_000, () => { sink += mouseCallback(0, WmLeftButtonDown, mouseData); });
+            results["hookMouseButtonUnboundCallback"] = mouseButton;
+
+            var keyboard = MeasurePerCall(2000, 100_000, () => { sink += keyboardCallback(0, WmKeyDown, keyboardData); });
+            results["hookKeyboardUnboundCallback"] = keyboard;
+            results["callbackSink"] = sink;
+
+            long mouseMoveAllocBefore = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 100_000; i++)
+                sink += mouseCallback(0, WmMouseMove, mouseData);
+            long mouseMoveAllocAfter = GC.GetAllocatedBytesForCurrentThread();
+            results["hookMouseMoveAllocBytesPerEvent"] = (mouseMoveAllocAfter - mouseMoveAllocBefore) / 100_000.0;
+
+            long mouseButtonAllocBefore = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 100_000; i++)
+                sink += mouseCallback(0, WmLeftButtonDown, mouseData);
+            long mouseButtonAllocAfter = GC.GetAllocatedBytesForCurrentThread();
+            results["hookMouseButtonAllocBytesPerEvent"] = (mouseButtonAllocAfter - mouseButtonAllocBefore) / 100_000.0;
+
+            long keyboardAllocBefore = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 100_000; i++)
+                sink += keyboardCallback(0, WmKeyDown, keyboardData);
+            long keyboardAllocAfter = GC.GetAllocatedBytesForCurrentThread();
+            results["hookKeyboardAllocBytesPerEvent"] = (keyboardAllocAfter - keyboardAllocBefore) / 100_000.0;
+
+            Marshal.WriteInt64(mouseData, 24, (long)MagicExtraInfo);
+            var injectedMouse = MeasurePerCall(2000, 100_000, () => { sink += mouseCallback(0, WmLeftButtonDown, mouseData); });
+            results["hookMouseInjectedFastPath"] = injectedMouse;
+            Marshal.Copy(new byte[64], 0, mouseData, 64);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(mouseData);
+            Marshal.FreeHGlobal(keyboardData);
+        }
+
+        // Configuration load/save in an isolated temp directory.
+        var tempDir = Directory.CreateTempSubdirectory("crune-v10-bench-");
+        try
+        {
+            var iniPath = Path.Combine(tempDir.FullName, "profiles.ini");
+            var iniStore = new IniConfigurationStore(iniPath);
+            iniStore.Save(config);
+            var loadStats = MeasurePerCall(100, 2000, () => iniStore.Load());
+            results["configLoad"] = loadStats;
+            var saveStats = MeasurePerCall(20, 300, () => iniStore.Save(config));
+            results["configSave"] = saveStats;
+
+            long loadAllocBefore = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 500; i++)
+                _ = iniStore.Load();
+            long loadAllocAfter = GC.GetAllocatedBytesForCurrentThread();
+            results["configLoadAllocBytesPerOp"] = (loadAllocAfter - loadAllocBefore) / 500.0;
+
+            var uiPath = Path.Combine(tempDir.FullName, "ui-settings.json");
+            var uiStore = new UiSettingsStore(uiPath);
+            uiStore.TrySave(UiTheme.System);
+            results["uiSettingsLoad"] = MeasurePerCall(100, 2000, () => _ = uiStore.Load());
+            results["uiSettingsSave"] = MeasurePerCall(20, 200, () => uiStore.TrySave(UiTheme.Dark));
+        }
+        finally
+        {
+            tempDir.Delete(true);
+        }
+
+        // Generic thread-pool dispatch overhead.
+        var taskRunSamples = new double[1000];
+        foreach (var _ in Enumerable.Range(0, 50))
+            await Task.Run(() => { });
+        for (var i = 0; i < taskRunSamples.Length; i++)
+        {
+            long end = 0;
+            var start = Stopwatch.GetTimestamp();
+            var task = Task.Run(() => Volatile.Write(ref end, Stopwatch.GetTimestamp()));
+            await task;
+            taskRunSamples[i] = (end - start) * NsPerTick;
+        }
+        results["taskRunDispatch"] = Summarize(taskRunSamples, "ns");
+
+        // Macro/action dispatch pipeline: QueueAction with Disabled action (no SendInput injection).
+        var queueAction = CreateDelegate<QueueActionDelegate>(service, "QueueAction");
+        var macroLatency = new List<double>(1000);
+        for (var i = 0; i < 50; i++)
+            await MeasureQueueAction(queueAction, service, config);
+        for (var i = 0; i < 1000; i++)
+            macroLatency.Add(await MeasureQueueAction(queueAction, service, config));
+        results["macroQueueActionDispatch"] = Summarize(macroLatency.ToArray(), "us");
+
+        const int macroBatch = 2000;
+        var completed = 0;
+        Action<bool> handler = _ => Interlocked.Increment(ref completed);
+        service.InputSent += handler;
+        long macroAllocBefore = GC.GetTotalAllocatedBytes(true);
+        var batchSw = Stopwatch.StartNew();
+        for (var i = 0; i < macroBatch; i++)
+            queueAction(BindAction.Disabled, config);
+        var spin = new SpinWait();
+        while (Volatile.Read(ref completed) < macroBatch && batchSw.Elapsed < TimeSpan.FromSeconds(10))
+            spin.SpinOnce();
+        batchSw.Stop();
+        long macroAllocAfter = GC.GetTotalAllocatedBytes(true);
+        service.InputSent -= handler;
+        results["macroQueueActionBatch"] = new Dictionary<string, object?>
+        {
+            ["iterations"] = macroBatch,
+            ["completed"] = Volatile.Read(ref completed),
+            ["elapsedMs"] = batchSw.Elapsed.TotalMilliseconds,
+            ["throughputPerSecond"] = macroBatch / Math.Max(batchSw.Elapsed.TotalSeconds, 0.000001),
+            ["allocatedBytesPerAction"] = (macroAllocAfter - macroAllocBefore) / (double)macroBatch
+        };
+
+        // Timer/Loop timing consistency at current (unmodified) Windows timer resolution.
+        var delayResults = new Dictionary<string, object?>();
+        foreach (var requestedMs in new[] { 1, 4, 8, 15, 16, 35, 100 })
+        {
+            for (var i = 0; i < 5; i++)
+                await Task.Delay(requestedMs);
+            var samples = new double[80];
+            for (var i = 0; i < samples.Length; i++)
+            {
+                var sw = Stopwatch.StartNew();
+                await Task.Delay(requestedMs);
+                sw.Stop();
+                samples[i] = sw.Elapsed.TotalMilliseconds;
+            }
+            delayResults[requestedMs.ToString()] = Summarize(samples, "ms");
+        }
+        results["taskDelayActualMs"] = delayResults;
+
+        // Hook lifecycle and idle-hook component baseline (hooks are installed briefly; no input is sent).
+        var startSamples = new double[20];
+        var stopSamples = new double[20];
+        for (var i = 0; i < startSamples.Length; i++)
+        {
+            var sw = Stopwatch.StartNew();
+            await service.StartAsync();
+            sw.Stop();
+            startSamples[i] = sw.Elapsed.TotalMilliseconds;
+            sw.Restart();
+            await service.StopAsync();
+            sw.Stop();
+            stopSamples[i] = sw.Elapsed.TotalMilliseconds;
+        }
+        results["hookStartLatency"] = Summarize(startSamples, "ms");
+        results["hookStopLatency"] = Summarize(stopSamples, "ms");
+
+        var process = Process.GetCurrentProcess();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        process.Refresh();
+        var baseWs = process.WorkingSet64 / (1024.0 * 1024.0);
+        var basePrivate = process.PrivateMemorySize64 / (1024.0 * 1024.0);
+        var baseThreads = process.Threads.Count;
+        var baseCpu = process.TotalProcessorTime;
+
+        await service.StartAsync();
+        await Task.Delay(500);
+        process.Refresh();
+        var activeStartCpu = process.TotalProcessorTime;
+        var activeStartWall = Stopwatch.GetTimestamp();
+        await Task.Delay(5000);
+        var activeEndWall = Stopwatch.GetTimestamp();
+        process.Refresh();
+        var activeCpu = process.TotalProcessorTime - activeStartCpu;
+        var wallSeconds = (activeEndWall - activeStartWall) * NsPerTick / 1_000_000_000.0;
+        results["hookIdle"] = new Dictionary<string, object?>
+        {
+            ["baselineWorkingSetMB"] = baseWs,
+            ["baselinePrivateMB"] = basePrivate,
+            ["baselineThreads"] = baseThreads,
+            ["activeWorkingSetMB"] = process.WorkingSet64 / (1024.0 * 1024.0),
+            ["activePrivateMB"] = process.PrivateMemorySize64 / (1024.0 * 1024.0),
+            ["activeThreads"] = process.Threads.Count,
+            ["measurementWallSeconds"] = wallSeconds,
+            ["cpuSecondsOverInterval"] = activeCpu.TotalSeconds,
+            ["cpuPercentOfOneCore"] = activeCpu.TotalSeconds / wallSeconds * 100.0,
+            ["cpuPercentOfSystem"] = activeCpu.TotalSeconds / wallSeconds * 100.0 / Environment.ProcessorCount
+        };
+        await service.StopAsync();
+        await service.DisposeAsync();
+
+        var json = JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true });
+        if (!string.IsNullOrEmpty(outputPath))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath))!);
+            File.WriteAllText(outputPath, json);
+            Console.WriteLine($"Results written to {outputPath}");
+        }
+        else
+        {
+            Console.WriteLine(json);
+        }
+        return 0;
+    }
+
+    private static async Task<double> MeasureQueueAction(
+        QueueActionDelegate queueAction, InputRemappingService service, BindConfig config)
+    {
+        long end = 0;
+        using var completed = new ManualResetEventSlim(false);
+        Action<bool> handler = _ =>
+        {
+            Volatile.Write(ref end, Stopwatch.GetTimestamp());
+            completed.Set();
+        };
+        service.InputSent += handler;
+        try
+        {
+            var start = Stopwatch.GetTimestamp();
+            queueAction(BindAction.Disabled, config);
+            if (!completed.Wait(TimeSpan.FromSeconds(5)))
+                throw new TimeoutException("QueueAction did not complete.");
+            return (Volatile.Read(ref end) - start) * NsPerTick / 1000.0;
+        }
+        finally
+        {
+            service.InputSent -= handler;
+        }
+    }
+
+    private static Dictionary<string, object?> MeasurePerCall(int warmup, int count, Action action)
+    {
+        for (var i = 0; i < warmup; i++)
+            action();
+        var samples = new double[count];
+        for (var i = 0; i < count; i++)
+        {
+            var t0 = Stopwatch.GetTimestamp();
+            action();
+            var t1 = Stopwatch.GetTimestamp();
+            samples[i] = (t1 - t0) * NsPerTick;
+        }
+        return Summarize(samples, "ns");
+    }
+
+    private static Dictionary<string, object?> Summarize(double[] values, string unit)
+    {
+        Array.Sort(values);
+        double P(double p)
+        {
+            var index = (int)Math.Ceiling(p / 100.0 * values.Length) - 1;
+            return values[Math.Clamp(index, 0, values.Length - 1)];
+        }
+        return new Dictionary<string, object?>
+        {
+            ["count"] = values.Length,
+            ["unit"] = unit,
+            ["min"] = values[0],
+            ["p50"] = P(50),
+            ["p95"] = P(95),
+            ["p99"] = P(99),
+            ["max"] = values[^1],
+            ["mean"] = values.Average()
+        };
+    }
+
+    private static T CreateDelegate<T>(object target, string methodName) where T : Delegate
+    {
+        var method = target.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new MissingMethodException(target.GetType().FullName, methodName);
+        try
+        {
+            return (T)Delegate.CreateDelegate(typeof(T), target, method);
+        }
+        catch (ArgumentException)
+        {
+            var invoke = typeof(T).GetMethod("Invoke")!;
+            var parameters = invoke.GetParameters()
+                .Select(p => Expression.Parameter(p.ParameterType, p.Name))
+                .ToArray();
+            var call = Expression.Call(Expression.Constant(target), method, parameters);
+            return Expression.Lambda<T>(call, parameters).Compile();
+        }
+    }
+}
