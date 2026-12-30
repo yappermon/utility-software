@@ -21,7 +21,7 @@ public sealed partial class MainWindow : Window
     private const double ExpandedSidebarWidth = 228;
     private const double CollapsedSidebarWidth = 64;
 
-    private readonly InputRemappingService _input = new();
+    private readonly IInputEngine _input = new InputRemappingService();
     private readonly MainViewModel _viewModel;
     private readonly ThemeService _themeService;
     private readonly WindowController _windowController;

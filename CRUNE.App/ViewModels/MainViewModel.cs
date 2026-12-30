@@ -13,7 +13,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly IniConfigurationStore _store;
     private readonly UiSettingsStore _uiSettingsStore;
-    private readonly InputRemappingService _input;
+    private readonly IInputEngine _input;
     private readonly SemaphoreSlim _enabledGate = new(1, 1);
     private BindConfig _config;
     private UiTheme _theme;
@@ -29,7 +29,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private double _fireDelay;
     private bool _enhancePointerPrecision;
 
-    public MainViewModel(InputRemappingService input, IniConfigurationStore? store = null, UiSettingsStore? uiSettingsStore = null)
+    public MainViewModel(IInputEngine input, IniConfigurationStore? store = null, UiSettingsStore? uiSettingsStore = null)
     {
         _input = input;
         _store = store ?? new IniConfigurationStore();

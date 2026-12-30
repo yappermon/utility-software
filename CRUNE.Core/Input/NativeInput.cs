@@ -239,7 +239,7 @@ internal static class NativeInput
     };
 }
 
-public sealed class InputRemappingService : IAsyncDisposable
+public sealed class InputRemappingService : IInputEngine
 {
     private readonly NativeInput.MouseHookProc _mouseCallback;
     private readonly NativeInput.KeyboardHookProc _keyboardCallback;
