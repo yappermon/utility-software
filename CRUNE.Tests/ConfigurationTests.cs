@@ -11,36 +11,54 @@ public sealed class HeldInputStateTests
     public void RepeatedKeyDownDoesNotStartAnotherActivation()
     {
         var state = new HeldInputState();
+        var key = InputIds.ForKey(65);
 
-        Assert.True(state.TryPress("key:65"));
-        Assert.False(state.TryPress("key:65"));
-        Assert.True(state.IsHeld("key:65"));
+        Assert.True(state.TryPress(key));
+        Assert.False(state.TryPress(key));
+        Assert.True(state.IsHeld(key));
     }
 
     [Fact]
     public void ReleaseAllowsTheNextPressToActivateAgain()
     {
         var state = new HeldInputState();
+        var key = InputIds.ForKey(65);
 
-        Assert.True(state.TryPress("key:65"));
-        Assert.True(state.Release("key:65"));
-        Assert.False(state.Release("key:65"));
-        Assert.True(state.TryPress("key:65"));
+        Assert.True(state.TryPress(key));
+        Assert.True(state.Release(key));
+        Assert.False(state.Release(key));
+        Assert.True(state.TryPress(key));
     }
 
     [Fact]
     public void DifferentInputsHaveIndependentHeldStateAndStopClearsIt()
     {
         var state = new HeldInputState();
-        state.TryPress("key:65");
-        state.TryPress("mouse:XButton1");
+        var key = InputIds.ForKey(65);
+        var mouse = InputIds.ForMouse(MouseButtonId.XButton1);
+        state.TryPress(key);
+        state.TryPress(mouse);
 
-        Assert.True(state.Release("key:65"));
-        Assert.True(state.IsHeld("mouse:XButton1"));
+        Assert.True(state.Release(key));
+        Assert.True(state.IsHeld(mouse));
 
         state.Clear();
 
-        Assert.False(state.IsHeld("mouse:XButton1"));
+        Assert.False(state.IsHeld(mouse));
+    }
+
+    [Fact]
+    public void MouseAndKeyboardInputIdsCannotCollide()
+    {
+        var mouseIds = Enum.GetValues<MouseButtonId>().Select(InputIds.ForMouse).ToArray();
+        var keyIds = new[] { int.MinValue, -1, 0, 65, 255, int.MaxValue }
+            .Select(InputIds.ForKey)
+            .ToArray();
+
+        Assert.Equal(mouseIds.Length, mouseIds.Distinct().Count());
+        Assert.Empty(mouseIds.Intersect(keyIds));
+        Assert.All(keyIds, id => Assert.True((id & 0x8000_0000) != 0));
+        Assert.All(mouseIds, id => Assert.True((id & 0x8000_0000) == 0));
     }
 }
 

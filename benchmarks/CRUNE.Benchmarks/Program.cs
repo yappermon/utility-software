@@ -83,6 +83,12 @@ internal static class Program
         var service = new InputRemappingService();
         service.UpdateConfiguration(config);
 
+        var boundConfig = new BindConfig();
+        boundConfig.Profiles[0].Bindings[MouseButtonId.Left] = BindAction.Disabled;
+        boundConfig.Profiles[0].KeyboardBindings[0x41] = BindAction.Disabled;
+        var boundService = new InputRemappingService();
+        boundService.UpdateConfiguration(boundConfig);
+
         var updateConfigStats = MeasurePerCall(200, 5000, () => service.UpdateConfiguration(config));
         results["updateConfiguration"] = updateConfigStats;
 
@@ -95,6 +101,8 @@ internal static class Program
         // Private hook callback hot path. No hooks are installed and no input is injected or moved.
         var mouseCallback = CreateDelegate<HookCallbackDelegate>(service, "ProcessMouseCallback");
         var keyboardCallback = CreateDelegate<HookCallbackDelegate>(service, "ProcessKeyboardCallback");
+        var boundMouseCallback = CreateDelegate<HookCallbackDelegate>(boundService, "ProcessMouseCallback");
+        var boundKeyboardCallback = CreateDelegate<HookCallbackDelegate>(boundService, "ProcessKeyboardCallback");
         var mouseData = Marshal.AllocHGlobal(64);
         var keyboardData = Marshal.AllocHGlobal(64);
         try
@@ -112,6 +120,14 @@ internal static class Program
 
             var keyboard = MeasurePerCall(2000, 100_000, () => { sink += keyboardCallback(0, WmKeyDown, keyboardData); });
             results["hookKeyboardUnboundCallback"] = keyboard;
+
+            var boundMouseButton = MeasurePerCall(2000, 100_000,
+                () => { sink += boundMouseCallback(0, WmLeftButtonDown, mouseData); });
+            results["hookMouseButtonBoundCallback"] = boundMouseButton;
+
+            var boundKeyboard = MeasurePerCall(2000, 100_000,
+                () => { sink += boundKeyboardCallback(0, WmKeyDown, keyboardData); });
+            results["hookKeyboardBoundCallback"] = boundKeyboard;
             results["callbackSink"] = sink;
 
             long mouseMoveAllocBefore = GC.GetAllocatedBytesForCurrentThread();
@@ -132,10 +148,40 @@ internal static class Program
             long keyboardAllocAfter = GC.GetAllocatedBytesForCurrentThread();
             results["hookKeyboardAllocBytesPerEvent"] = (keyboardAllocAfter - keyboardAllocBefore) / 100_000.0;
 
+            long boundMouseAllocBefore = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 100_000; i++)
+                sink += boundMouseCallback(0, WmLeftButtonDown, mouseData);
+            long boundMouseAllocAfter = GC.GetAllocatedBytesForCurrentThread();
+            results["hookMouseButtonBoundAllocBytesPerEvent"] = (boundMouseAllocAfter - boundMouseAllocBefore) / 100_000.0;
+
+            long boundKeyboardAllocBefore = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 100_000; i++)
+                sink += boundKeyboardCallback(0, WmKeyDown, keyboardData);
+            long boundKeyboardAllocAfter = GC.GetAllocatedBytesForCurrentThread();
+            results["hookKeyboardBoundAllocBytesPerEvent"] = (boundKeyboardAllocAfter - boundKeyboardAllocBefore) / 100_000.0;
+
             Marshal.WriteInt64(mouseData, 24, (long)MagicExtraInfo);
             var injectedMouse = MeasurePerCall(2000, 100_000, () => { sink += mouseCallback(0, WmLeftButtonDown, mouseData); });
             results["hookMouseInjectedFastPath"] = injectedMouse;
+            long injectedMouseAllocBefore = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 100_000; i++)
+                sink += mouseCallback(0, WmLeftButtonDown, mouseData);
+            long injectedMouseAllocAfter = GC.GetAllocatedBytesForCurrentThread();
+            results["hookMouseInjectedFastPathAllocBytesPerEvent"] =
+                (injectedMouseAllocAfter - injectedMouseAllocBefore) / 100_000.0;
             Marshal.Copy(new byte[64], 0, mouseData, 64);
+
+            Marshal.WriteInt32(keyboardData, 8, 0x10);
+            var injectedKeyboard = MeasurePerCall(2000, 100_000,
+                () => { sink += boundKeyboardCallback(0, WmKeyDown, keyboardData); });
+            results["hookKeyboardInjectedFastPath"] = injectedKeyboard;
+            long injectedKeyboardAllocBefore = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 100_000; i++)
+                sink += boundKeyboardCallback(0, WmKeyDown, keyboardData);
+            long injectedKeyboardAllocAfter = GC.GetAllocatedBytesForCurrentThread();
+            results["hookKeyboardInjectedFastPathAllocBytesPerEvent"] =
+                (injectedKeyboardAllocAfter - injectedKeyboardAllocBefore) / 100_000.0;
+            Marshal.WriteInt32(keyboardData, 8, 0);
         }
         finally
         {
@@ -288,6 +334,7 @@ internal static class Program
         };
         await service.StopAsync();
         await service.DisposeAsync();
+        await boundService.DisposeAsync();
 
         var json = JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true });
         if (!string.IsNullOrEmpty(outputPath))

@@ -239,11 +239,31 @@ internal static class NativeInput
     };
 }
 
+internal static class InputIds
+{
+    private const uint KeyboardNamespace = 0x8000_0000;
+
+    internal static uint ForMouse(MouseButtonId button) => (uint)button;
+
+    internal static uint ForKey(int virtualKey) => KeyboardNamespace | unchecked((uint)virtualKey);
+}
+
 public sealed class InputRemappingService : IInputEngine
 {
+    private static readonly int MouseDataOffset =
+        Marshal.OffsetOf<NativeInput.MouseHookData>("MouseData").ToInt32();
+    private static readonly int MouseExtraInfoOffset =
+        Marshal.OffsetOf<NativeInput.MouseHookData>("ExtraInfo").ToInt32();
+    private static readonly int KeyboardVirtualKeyOffset =
+        Marshal.OffsetOf<NativeInput.KeyboardHookData>("VirtualKey").ToInt32();
+    private static readonly int KeyboardFlagsOffset =
+        Marshal.OffsetOf<NativeInput.KeyboardHookData>("Flags").ToInt32();
+    private static readonly int KeyboardExtraInfoOffset =
+        Marshal.OffsetOf<NativeInput.KeyboardHookData>("ExtraInfo").ToInt32();
+
     private readonly NativeInput.MouseHookProc _mouseCallback;
     private readonly NativeInput.KeyboardHookProc _keyboardCallback;
-    private readonly Dictionary<string, CancellationTokenSource> _rapidClicks = [];
+    private readonly Dictionary<uint, CancellationTokenSource> _rapidClicks = [];
     private readonly object _rapidClicksGate = new();
     private readonly HeldInputState _heldInputs = new();
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
@@ -472,15 +492,21 @@ public sealed class InputRemappingService : IInputEngine
             return NativeInput.CallNextHookEx(_mouseHook, code, message, data);
 
         var msg = unchecked((int)message);
-        var info = Marshal.PtrToStructure<NativeInput.MouseHookData>(data);
-        if (info.ExtraInfo == (nuint)NativeInput.MagicExtraInfo)
+        if (msg is not (NativeInput.LeftDown or NativeInput.LeftUp or
+            NativeInput.RightDown or NativeInput.RightUp or
+            NativeInput.MiddleDown or NativeInput.MiddleUp or
+            NativeInput.XButtonDown or NativeInput.XButtonUp))
             return NativeInput.CallNextHookEx(_mouseHook, code, message, data);
 
-        var (button, down) = GetMouseButton(msg, info.MouseData);
+        if (Marshal.ReadIntPtr(data, MouseExtraInfoOffset) == (nint)NativeInput.MagicExtraInfo)
+            return NativeInput.CallNextHookEx(_mouseHook, code, message, data);
+
+        var mouseData = unchecked((uint)Marshal.ReadInt32(data, MouseDataOffset));
+        var (button, down) = GetMouseButton(msg, mouseData);
         if (button is null)
             return NativeInput.CallNextHookEx(_mouseHook, code, message, data);
 
-        var inputId = "mouse:" + button.Value;
+        var inputId = InputIds.ForMouse(button.Value);
         if (!down && StopRapidClicks(inputId))
             return 1;
         if (down && _heldInputs.IsHeld(inputId))
@@ -525,16 +551,17 @@ public sealed class InputRemappingService : IInputEngine
             msg is not (NativeInput.KeyDown or NativeInput.SystemKeyDown or NativeInput.KeyUp or NativeInput.SystemKeyUp))
             return NativeInput.CallNextHookEx(_keyboardHook, code, message, data);
 
-        var info = Marshal.PtrToStructure<NativeInput.KeyboardHookData>(data);
-        if ((info.Flags & NativeInput.InjectedKey) != 0 || info.ExtraInfo == (nuint)NativeInput.MagicExtraInfo)
+        var flags = unchecked((uint)Marshal.ReadInt32(data, KeyboardFlagsOffset));
+        if ((flags & NativeInput.InjectedKey) != 0 ||
+            Marshal.ReadIntPtr(data, KeyboardExtraInfoOffset) == (nint)NativeInput.MagicExtraInfo)
             return NativeInput.CallNextHookEx(_keyboardHook, code, message, data);
 
-        var key = (int)info.VirtualKey;
+        var key = Marshal.ReadInt32(data, KeyboardVirtualKeyOffset);
         if (key is 0x77 or 0x78)
             return NativeInput.CallNextHookEx(_keyboardHook, code, message, data);
 
         var down = msg is NativeInput.KeyDown or NativeInput.SystemKeyDown;
-        var inputId = "key:" + key;
+        var inputId = InputIds.ForKey(key);
         if (!down && StopRapidClicks(inputId))
             return 1;
         if (down && _heldInputs.IsHeld(inputId))
@@ -597,7 +624,7 @@ public sealed class InputRemappingService : IInputEngine
         });
     }
 
-    private void StartRapidClicks(string inputId, int delayMs, BindConfig config)
+    private void StartRapidClicks(uint inputId, int delayMs, BindConfig config)
     {
         CancellationTokenSource cancellation;
         lock (_rapidClicksGate)
@@ -614,7 +641,7 @@ public sealed class InputRemappingService : IInputEngine
         _ = Task.Run(() => RunRapidClicksAsync(inputId, delayMs, cancellation));
     }
 
-    private async Task RunRapidClicksAsync(string inputId, int delayMs, CancellationTokenSource cancellation)
+    private async Task RunRapidClicksAsync(uint inputId, int delayMs, CancellationTokenSource cancellation)
     {
         var token = cancellation.Token;
         var reportedResult = false;
@@ -651,7 +678,7 @@ public sealed class InputRemappingService : IInputEngine
         }
     }
 
-    private bool StopRapidClicks(string inputId)
+    private bool StopRapidClicks(uint inputId)
     {
         lock (_rapidClicksGate)
         {
@@ -759,21 +786,21 @@ public sealed class InputRemappingService : IInputEngine
 internal sealed class HeldInputState
 {
     private readonly object _gate = new();
-    private readonly HashSet<string> _heldInputs = [];
+    private readonly HashSet<uint> _heldInputs = [];
 
-    internal bool TryPress(string inputId)
+    internal bool TryPress(uint inputId)
     {
         lock (_gate)
             return _heldInputs.Add(inputId);
     }
 
-    internal bool IsHeld(string inputId)
+    internal bool IsHeld(uint inputId)
     {
         lock (_gate)
             return _heldInputs.Contains(inputId);
     }
 
-    internal bool Release(string inputId)
+    internal bool Release(uint inputId)
     {
         lock (_gate)
             return _heldInputs.Remove(inputId);

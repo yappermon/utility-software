@@ -32,7 +32,7 @@ The app-level script builds a temporary copy of `CRUNE.App`/`CRUNE.Core` under `
 
 ## Interpretation notes
 
-- Microbenchmark callback timings call the private `ProcessMouseCallback` / `ProcessKeyboardCallback` methods directly; they exclude the Windows hook-chain round trip and kernel-to-user scheduling.
+- Microbenchmark callback timings call the private `ProcessMouseCallback` / `ProcessKeyboardCallback` methods directly; they exclude the Windows hook-chain round trip and kernel-to-user scheduling. Callback cases cover mouse move, unbound and bound (`Disabled`) mouse/keyboard input, and injected mouse/keyboard fast paths. Their `*AllocBytesPerEvent` fields measure managed allocation on the calling thread with `GC.GetAllocatedBytesForCurrentThread()`.
 - Percentiles are nearest-rank over the samples collected in one run. The baseline machine is a 4-logical-processor Intel i3-7020U laptop with 12.78 GB RAM on Windows 10 22H2; results will vary with CPU, power plan, background load, and timer resolution.
 - `Task.Delay` measurements reflect the host's timer state at measurement time; the harness queries `NtQueryTimerResolution` read-only and does not change timer resolution.
 - Application startup/navigation figures include WinUI/WinAppSDK initialization and UIAutomation observation overhead; they are not hardware input latency measurements.
