@@ -5,309 +5,458 @@
     xmlns:controls="using:CRUNE.App.Controls"
     NavigationCacheMode="Required"
     Background="Transparent">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid x:Name="MouseRoot"
-              Margin="32,24,32,32"
-              MaxWidth="1040"
-              HorizontalAlignment="Stretch"
-              SizeChanged="MouseRoot_SizeChanged">
-            <StackPanel Spacing="20">
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Mouse" Style="{StaticResource PageTitleStyle}" />
-                    <TextBlock Text="Choose what each mouse button does. Native behavior is kept when Default is selected."
-                               Style="{StaticResource PageDescriptionStyle}" />
-                </StackPanel>
+    <Grid>
+        <Grid IsHitTestVisible="False">
+            <Ellipse Width="640"
+                     Height="440"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Top"
+                     Margin="0,-200,-190,0"
+                     Fill="{ThemeResource MouseLiquidAmbientGlowBrush}" />
+            <Ellipse Width="560"
+                     Height="400"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Bottom"
+                     Margin="0,0,-180,-190"
+                     Fill="{ThemeResource MouseLiquidAmbientGlowSoftBrush}" />
+            <Ellipse Width="420"
+                     Height="320"
+                     HorizontalAlignment="Left"
+                     VerticalAlignment="Top"
+                     Margin="-240,-170,0,0"
+                     Fill="{ThemeResource MouseLiquidAmbientGlowSoftBrush}" />
+        </Grid>
 
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="14">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <Grid x:Name="MouseRoot"
+                  Margin="26,8,26,8"
+                  MaxWidth="1120"
+                  HorizontalAlignment="Stretch"
+                  SizeChanged="MouseRoot_SizeChanged">
+                <Grid x:Name="MouseContent"
+                      Opacity="1"
+                      RenderTransformOrigin="0,0">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="MouseContentTransform" Y="0" />
+                    </Grid.RenderTransform>
+
+                    <StackPanel Spacing="10">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Border Style="{StaticResource SectionIconBadgeStyle}">
-                                <FontIcon Glyph="&#xE962;"
-                                          FontSize="15"
-                                          Foreground="{ThemeResource AccentBrush}" />
-                            </Border>
-                            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                                <TextBlock Text="Button assignments" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock Text="Pick an action for each physical mouse button. Changes save immediately to the active profile."
-                                           Style="{StaticResource CaptionTextStyle}" />
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Mouse" Style="{StaticResource PageTitleStyle}" />
+                                <TextBlock Text="Choose what each mouse button does. Native behavior is kept when Default is selected."
+                                           Style="{StaticResource PageDescriptionStyle}" />
                             </StackPanel>
+                            <Border Grid.Column="1"
+                                    Style="{StaticResource MouseLiquidReadoutStyle}"
+                                    Padding="9,4"
+                                    VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Ellipse Width="6"
+                                             Height="6"
+                                             Fill="{ThemeResource AccentBrush}"
+                                             VerticalAlignment="Center" />
+                                    <TextBlock Text="Liquid glass trial"
+                                               FontSize="10.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{ThemeResource AccentBrush}" />
+                                </StackPanel>
+                            </Border>
                         </Grid>
 
-                        <ItemsControl ItemsSource="{Binding MouseBindings}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource RowCardStyle}" Margin="0,0,0,10" Padding="14,12">
-                                        <Grid x:Name="MouseRowGrid"
-                                              ColumnSpacing="12"
-                                              RowSpacing="10"
-                                              SizeChanged="MouseRowGrid_SizeChanged">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="1.15*" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="Auto" />
-                                            </Grid.RowDefinitions>
-                                            <Border Grid.Row="0"
-                                                    Grid.Column="0"
-                                                    Style="{StaticResource KeycapBorderStyle}"
-                                                    Width="36"
-                                                    Height="36"
-                                                    Padding="0"
-                                                    VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding BadgeText}"
-                                                           Foreground="{ThemeResource AccentBrush}"
-                                                           FontSize="11.5"
-                                                           FontWeight="SemiBold"
-                                                           HorizontalAlignment="Center"
-                                                           VerticalAlignment="Center" />
-                                            </Border>
-                                            <StackPanel x:Name="MouseNamePanel"
-                                                        Grid.Row="0"
-                                                        Grid.Column="1"
-                                                        Grid.ColumnSpan="2"
-                                                        Spacing="2"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}"
-                                                           Style="{StaticResource BodyTextStyle}"
-                                                           FontWeight="SemiBold"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="Physical mouse input"
-                                                           Style="{StaticResource CaptionTextStyle}"
-                                                           FontSize="11" />
-                                            </StackPanel>
-                                            <controls:BindingSelector x:Name="MouseRowSelector"
-                                                                      Grid.Row="1"
-                                                                      Grid.Column="0"
-                                                                      Grid.ColumnSpan="3"
-                                                                      ItemsSource="{Binding Actions}"
-                                                                      SelectedAction="{Binding Action, Mode=TwoWay}" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <TextBlock Text="Use the action picker to browse Mouse, Multi-Click, Shortcuts, Media, and Macros. Default keeps native behavior."
-                                   Style="{StaticResource CaptionTextStyle}"
-                                   FontSize="11" />
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="16">
-                        <Grid ColumnSpacing="12">
+                        <Grid x:Name="AssignmentGrid" ColumnSpacing="14" RowSpacing="14">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Style="{StaticResource SectionIconBadgeStyle}">
-                                <FontIcon Glyph="&#xE823;"
-                                          FontSize="15"
-                                          Foreground="{ThemeResource AccentBrush}" />
-                            </Border>
-                            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                                <TextBlock Text="Click timing" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock Text="Tune multi-click spacing and the repeat interval while a rapid-click binding is held."
-                                           Style="{StaticResource CaptionTextStyle}" />
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid x:Name="TimingGrid" ColumnSpacing="12" RowSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="0.72*" />
+                                <ColumnDefinition Width="1.28*" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <Border x:Name="ClickDelayCard"
-                                    Grid.Row="0"
-                                    Grid.Column="0"
-                                    Style="{StaticResource SubtleCardStyle}">
-                                <StackPanel Spacing="8">
-                                    <TextBlock Text="Multi-click delay" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBlock Text="Time between clicks in a double, triple, or quadra-click action."
-                                               Style="{StaticResource CaptionTextStyle}"
-                                               FontSize="11" />
-                                    <Grid ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <Slider Minimum="1" Maximum="200" StepFrequency="1"
-                                                Value="{Binding ClickDelay, Mode=TwoWay}"
-                                                AutomationProperties.Name="Multi-click delay" />
-                                        <Border Grid.Column="1" Style="{StaticResource ReadoutBadgeStyle}">
-                                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                                <TextBlock Text="{Binding ClickDelay, Mode=OneWay}" Style="{StaticResource ReadoutTextStyle}" />
-                                                <TextBlock Text="ms"
-                                                           FontSize="10.5"
-                                                           Foreground="{ThemeResource TextSecondaryBrush}"
-                                                           VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </Border>
-                                    </Grid>
-                                    <TextBlock Text="Range: 1–200 ms, 1 ms steps" Style="{StaticResource CaptionTextStyle}" FontSize="10.5" />
-                                </StackPanel>
-                            </Border>
+                            <Grid x:Name="ButtonListHost"
+                                  Grid.Row="0"
+                                  Grid.Column="0"
+                                  Height="400">
+                                <Border Background="{ThemeResource MouseLiquidPanelHaloBrush}"
+                                        CornerRadius="29"
+                                        Margin="-11"
+                                        IsHitTestVisible="False" />
+                                <Border Style="{StaticResource MouseLiquidPanelStyle}" Padding="12">
+                                    <Grid>
+                                        <Border Background="{ThemeResource MouseLiquidSheenBrush}"
+                                                CornerRadius="19"
+                                                IsHitTestVisible="False" />
+                                        <Grid RowSpacing="7">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
 
-                            <Border x:Name="FireDelayCard"
-                                    Grid.Row="0"
-                                    Grid.Column="1"
-                                    Style="{StaticResource SubtleCardStyle}">
-                                <StackPanel Spacing="8">
-                                    <TextBlock Text="Rapid-click interval" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBlock Text="Repeat interval while a Rapid Click (Hold) binding stays pressed."
-                                               Style="{StaticResource CaptionTextStyle}"
-                                               FontSize="11" />
-                                    <Grid ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <Slider Minimum="1" Maximum="200" StepFrequency="1"
-                                                Value="{Binding FireDelay, Mode=TwoWay}"
-                                                AutomationProperties.Name="Rapid-click interval" />
-                                        <Border Grid.Column="1" Style="{StaticResource ReadoutBadgeStyle}">
-                                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                                <TextBlock Text="{Binding FireDelay, Mode=OneWay}" Style="{StaticResource ReadoutTextStyle}" />
-                                                <TextBlock Text="ms"
-                                                           FontSize="10.5"
-                                                           Foreground="{ThemeResource TextSecondaryBrush}"
-                                                           VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </Border>
+                                            <Grid Grid.Row="0" ColumnSpacing="10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Style="{StaticResource MouseLiquidIconBadgeStyle}">
+                                                    <FontIcon Glyph="&#xE962;"
+                                                              FontSize="14"
+                                                              Foreground="{ThemeResource AccentBrush}" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Button assignments"
+                                                               FontSize="15"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{ThemeResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="Pick a mouse button, then choose its action on the right."
+                                                               Style="{StaticResource CaptionTextStyle}"
+                                                               FontSize="11" />
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <ItemsControl Grid.Row="1" ItemsSource="{Binding MouseBindings}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Spacing="7" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <RadioButton Style="{StaticResource MouseLiquidRowRadioStyle}"
+                                                                     GroupName="MouseButtonChoice"
+                                                                     Loaded="MouseRowChoice_Loaded"
+                                                                     Checked="MouseRowChoice_Checked"
+                                                                     AutomationProperties.Name="{Binding Name}">
+                                                            <Grid x:Name="MouseRowSurface"
+                                                                  ColumnSpacing="10"
+                                                                  RenderTransformOrigin="0.5,0.5"
+                                                                  PointerEntered="MouseRow_PointerEntered"
+                                                                  PointerExited="MouseRow_PointerExited">
+                                                                <Grid.RenderTransform>
+                                                                    <ScaleTransform x:Name="MouseRowScale" ScaleX="1" ScaleY="1" />
+                                                                </Grid.RenderTransform>
+                                                                <Border x:Name="MouseRowHoverOverlay"
+                                                                        Background="{ThemeResource MouseLiquidHoverGlowBrush}"
+                                                                        CornerRadius="12"
+                                                                        Opacity="0"
+                                                                        IsHitTestVisible="False" />
+                                                                <Grid ColumnSpacing="10">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <Border Grid.Column="0" Style="{StaticResource MouseLiquidBadgeStyle}">
+                                                                        <TextBlock Text="{Binding BadgeText}"
+                                                                                   Foreground="{ThemeResource AccentBrush}"
+                                                                                   FontSize="11.5"
+                                                                                   FontWeight="SemiBold"
+                                                                                   HorizontalAlignment="Center"
+                                                                                   VerticalAlignment="Center" />
+                                                                    </Border>
+                                                                    <StackPanel Grid.Column="1"
+                                                                                Spacing="1"
+                                                                                VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding Name}"
+                                                                                   FontSize="12.5"
+                                                                                   FontWeight="SemiBold"
+                                                                                   Foreground="{ThemeResource TextPrimaryBrush}"
+                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                   TextWrapping="NoWrap" />
+                                                                        <TextBlock Text="{Binding ActionTitle}"
+                                                                                   FontSize="11"
+                                                                                   FontWeight="SemiBold"
+                                                                                   Foreground="{ThemeResource AccentBrush}"
+                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                   TextWrapping="NoWrap" />
+                                                                    </StackPanel>
+                                                                    <Border Grid.Column="2"
+                                                                            Style="{StaticResource MouseLiquidReadoutStyle}"
+                                                                            Padding="6,2"
+                                                                            MinWidth="0">
+                                                                        <TextBlock Text="{Binding ActionTag}"
+                                                                                   FontSize="9.5"
+                                                                                   FontWeight="SemiBold"
+                                                                                   Foreground="{ThemeResource TextSecondaryBrush}" />
+                                                                    </Border>
+                                                                </Grid>
+                                                            </Grid>
+                                                        </RadioButton>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Grid>
                                     </Grid>
-                                    <TextBlock Text="Range: 1–200 ms, 1 ms steps" Style="{StaticResource CaptionTextStyle}" FontSize="10.5" />
-                                </StackPanel>
-                            </Border>
+                                </Border>
+                            </Grid>
+
+                            <Grid x:Name="ActionPickerHost"
+                                  Grid.Row="0"
+                                  Grid.Column="1"
+                                  Height="400">
+                                <Border Background="{ThemeResource MouseLiquidPanelHaloBrush}"
+                                        CornerRadius="29"
+                                        Margin="-11"
+                                        IsHitTestVisible="False" />
+                                <controls:MouseActionPicker x:Name="MouseActionPicker" />
+                            </Grid>
                         </Grid>
 
-                        <TextBlock Text="Values are milliseconds. Rapid clicking is cancelled independently when each input is released."
-                                   Style="{StaticResource CaptionTextStyle}" FontSize="11" />
-                    </StackPanel>
-                </Border>
+                        <Grid>
+                            <Border Background="{ThemeResource MouseLiquidPanelHaloBrush}"
+                                    CornerRadius="25"
+                                    Margin="-9"
+                                    IsHitTestVisible="False" />
+                            <Border Style="{StaticResource MouseLiquidPanelStyle}" Padding="12">
+                                <Grid>
+                                    <Border Background="{ThemeResource MouseLiquidSheenBrush}"
+                                            CornerRadius="17"
+                                            IsHitTestVisible="False" />
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Style="{StaticResource MouseLiquidIconBadgeStyle}">
+                                                <FontIcon Glyph="&#xE823;"
+                                                          FontSize="14"
+                                                          Foreground="{ThemeResource AccentBrush}" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                <TextBlock Text="Click timing"
+                                                           FontSize="14"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{ThemeResource TextPrimaryBrush}" />
+                                                <TextBlock Text="Tune multi-click spacing and the repeat interval while a rapid-click binding is held."
+                                                           Style="{StaticResource CaptionTextStyle}"
+                                                           FontSize="10.5" />
+                                            </StackPanel>
+                                        </Grid>
 
-                <!-- Advanced → Mouse movement: Camera Flick calibration restored from the legacy Camera page. -->
-                <Border Style="{StaticResource CardStyle}" Padding="0">
-                    <StackPanel>
-                        <ToggleButton x:Name="AdvancedToggle"
-                                      Style="{StaticResource DisclosureToggleStyle}"
-                                      Click="AdvancedToggle_Click"
-                                      AutomationProperties.Name="Advanced"
-                                      AutomationProperties.HelpText="Camera Flick calibration and mouse movement settings">
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Style="{StaticResource SectionIconBadgeStyle}">
-                                    <FontIcon Glyph="&#xE962;"
-                                              FontSize="15"
-                                              Foreground="{ThemeResource AccentBrush}" />
-                                </Border>
-                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                    <TextBlock Text="Advanced"
-                                               FontSize="14"
-                                               FontWeight="SemiBold"
-                                               Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBlock Text="Camera Flick calibration and mouse movement"
-                                               Style="{StaticResource CaptionTextStyle}" />
-                                </StackPanel>
-                                <FontIcon x:Name="AdvancedChevron"
-                                          Grid.Column="2"
-                                          Glyph="&#xE70D;"
-                                          FontSize="11"
-                                          Foreground="{ThemeResource TextSecondaryBrush}"
-                                          VerticalAlignment="Center" />
-                            </Grid>
-                        </ToggleButton>
-
-                        <Border x:Name="AdvancedPanel"
-                                Visibility="Collapsed"
-                                BorderBrush="{ThemeResource GlassStrokeSubtleBrush}"
-                                BorderThickness="0,1,0,0">
-                            <StackPanel Spacing="16" Margin="20,16,20,20">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Mouse movement" Style="{StaticResource SectionTitleStyle}" />
-                                    <TextBlock Text="Calibrate horizontal mouse movement, then assign Camera Flick Left or Camera Flick Right to any binding."
-                                               Style="{StaticResource CaptionTextStyle}" />
-                                </StackPanel>
-
-                                <Border Style="{StaticResource SubtleCardStyle}">
-                                    <StackPanel Spacing="10">
-                                        <Grid ColumnSpacing="16">
+                                        <Grid x:Name="TimingGrid" ColumnSpacing="10" RowSpacing="10">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <StackPanel Spacing="6">
-                                                <TextBlock Text="Flick angle" Style="{StaticResource FieldLabelStyle}" />
-                                                <Slider Minimum="30" Maximum="360" StepFrequency="30" SmallChange="30" LargeChange="90"
-                                                        Value="{Binding FlickAngle, Mode=TwoWay}"
-                                                        ValueChanged="FlickAngleSlider_ValueChanged"
-                                                        AutomationProperties.Name="Flick angle" />
-                                            </StackPanel>
-                                            <Border Grid.Column="1" Style="{StaticResource ReadoutBadgeStyle}">
-                                                <StackPanel Orientation="Horizontal" Spacing="1">
-                                                    <TextBlock Text="{Binding FlickAngle, Mode=OneWay}" Style="{StaticResource ReadoutTextStyle}" />
-                                                    <TextBlock Text="°"
-                                                               FontSize="12"
-                                                               Foreground="{ThemeResource TextSecondaryBrush}"
-                                                               VerticalAlignment="Center" />
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+
+                                            <Border x:Name="ClickDelayCard"
+                                                    Grid.Row="0"
+                                                    Grid.Column="0"
+                                                    Style="{StaticResource MouseLiquidInsetStyle}"
+                                                    Padding="10">
+                                                <StackPanel Spacing="3">
+                                                    <Grid ColumnSpacing="8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0"
+                                                                   Text="Multi-click delay"
+                                                                   Style="{StaticResource FieldLabelStyle}"
+                                                                   FontSize="12"
+                                                                   VerticalAlignment="Center" />
+                                                        <Border Grid.Column="1"
+                                                                Style="{StaticResource MouseLiquidReadoutStyle}"
+                                                                Padding="7,2"
+                                                                MinWidth="44">
+                                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                                <TextBlock Text="{Binding ClickDelay, Mode=OneWay}"
+                                                                           Style="{StaticResource ReadoutTextStyle}"
+                                                                           FontSize="13" />
+                                                                <TextBlock Text="ms"
+                                                                           FontSize="10"
+                                                                           Foreground="{ThemeResource TextSecondaryBrush}"
+                                                                           VerticalAlignment="Center" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Grid>
+                                                    <Slider Minimum="1"
+                                                            Maximum="200"
+                                                            StepFrequency="1"
+                                                            Value="{Binding ClickDelay, Mode=TwoWay}"
+                                                            AutomationProperties.Name="Multi-click delay"
+                                                            AutomationProperties.HelpText="Time between clicks in a double, triple, or quadra-click action." />
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Border x:Name="FireDelayCard"
+                                                    Grid.Row="0"
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource MouseLiquidInsetStyle}"
+                                                    Padding="10">
+                                                <StackPanel Spacing="3">
+                                                    <Grid ColumnSpacing="8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0"
+                                                                   Text="Rapid-click interval"
+                                                                   Style="{StaticResource FieldLabelStyle}"
+                                                                   FontSize="12"
+                                                                   VerticalAlignment="Center" />
+                                                        <Border Grid.Column="1"
+                                                                Style="{StaticResource MouseLiquidReadoutStyle}"
+                                                                Padding="7,2"
+                                                                MinWidth="44">
+                                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                                <TextBlock Text="{Binding FireDelay, Mode=OneWay}"
+                                                                           Style="{StaticResource ReadoutTextStyle}"
+                                                                           FontSize="13" />
+                                                                <TextBlock Text="ms"
+                                                                           FontSize="10"
+                                                                           Foreground="{ThemeResource TextSecondaryBrush}"
+                                                                           VerticalAlignment="Center" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Grid>
+                                                    <Slider Minimum="1"
+                                                            Maximum="200"
+                                                            StepFrequency="1"
+                                                            Value="{Binding FireDelay, Mode=TwoWay}"
+                                                            AutomationProperties.Name="Rapid-click interval"
+                                                            AutomationProperties.HelpText="Repeat interval while a Rapid Click (Hold) binding stays pressed." />
                                                 </StackPanel>
                                             </Border>
                                         </Grid>
-                                        <TextBlock Text="Angle snaps to 30-degree steps. Each binding can choose Camera Flick Left or Camera Flick Right."
-                                                   Style="{StaticResource CaptionTextStyle}" FontSize="11" />
-                                    </StackPanel>
-                                </Border>
 
-                                <Border Style="{StaticResource SubtleCardStyle}">
-                                    <StackPanel Spacing="10">
-                                        <Grid ColumnSpacing="16">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Spacing="6">
-                                                <TextBlock Text="Mouse counts per 360 degrees" Style="{StaticResource FieldLabelStyle}" />
-                                                <Slider Minimum="1" Maximum="10000" StepFrequency="25" SmallChange="25" LargeChange="100"
-                                                        Value="{Binding FlickCounts, Mode=TwoWay}"
-                                                        ValueChanged="FlickCountsSlider_ValueChanged"
-                                                        AutomationProperties.Name="Mouse counts per 360 degrees" />
+                                        <TextBlock Text="Values are milliseconds (1–200 ms). Rapid clicking stops independently when each input is released."
+                                                   Style="{StaticResource CaptionTextStyle}"
+                                                   FontSize="10.5" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <!-- Advanced → Mouse movement: Camera Flick calibration restored from the legacy Camera page. -->
+                        <Border Style="{StaticResource MouseLiquidPanelStyle}" Padding="0">
+                            <StackPanel>
+                                <ToggleButton x:Name="AdvancedToggle"
+                                              Style="{StaticResource MouseLiquidDisclosureToggleStyle}"
+                                              RenderTransformOrigin="0.5,0.5"
+                                              Click="AdvancedToggle_Click"
+                                              PointerEntered="AdvancedToggle_PointerEntered"
+                                              PointerExited="AdvancedToggle_PointerExited"
+                                              AutomationProperties.Name="Advanced"
+                                              AutomationProperties.HelpText="Camera Flick calibration and mouse movement settings">
+                                    <ToggleButton.RenderTransform>
+                                        <ScaleTransform x:Name="AdvancedToggleScale" ScaleX="1" ScaleY="1" />
+                                    </ToggleButton.RenderTransform>
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Style="{StaticResource MouseLiquidIconBadgeStyle}">
+                                            <FontIcon Glyph="&#xE962;"
+                                                      FontSize="14"
+                                                      Foreground="{ThemeResource AccentBrush}" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="Advanced"
+                                                       FontSize="14"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{ThemeResource TextPrimaryBrush}" />
+                                            <TextBlock Text="Camera Flick calibration and mouse movement"
+                                                       Style="{StaticResource CaptionTextStyle}" />
+                                        </StackPanel>
+                                        <FontIcon x:Name="AdvancedChevron"
+                                                  Grid.Column="2"
+                                                  Glyph="&#xE70D;"
+                                                  FontSize="11"
+                                                  Foreground="{ThemeResource TextSecondaryBrush}"
+                                                  VerticalAlignment="Center" />
+                                    </Grid>
+                                </ToggleButton>
+
+                                <Border x:Name="AdvancedPanel"
+                                        Visibility="Collapsed"
+                                        BorderBrush="{ThemeResource MouseLiquidRimSubtleBrush}"
+                                        BorderThickness="0,1,0,0">
+                                    <StackPanel Spacing="12" Margin="16,12,16,16">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="Mouse movement" Style="{StaticResource SectionTitleStyle}" />
+                                            <TextBlock Text="Calibrate horizontal mouse movement, then assign Camera Flick Left or Camera Flick Right to any binding."
+                                                       Style="{StaticResource CaptionTextStyle}" />
+                                        </StackPanel>
+
+                                        <Border Style="{StaticResource MouseLiquidInsetStyle}">
+                                            <StackPanel Spacing="8">
+                                                <Grid ColumnSpacing="12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="Flick angle" Style="{StaticResource FieldLabelStyle}" />
+                                                        <Slider Minimum="30" Maximum="360" StepFrequency="30" SmallChange="30" LargeChange="90"
+                                                                Value="{Binding FlickAngle, Mode=TwoWay}"
+                                                                ValueChanged="FlickAngleSlider_ValueChanged"
+                                                                AutomationProperties.Name="Flick angle" />
+                                                    </StackPanel>
+                                                    <Border Grid.Column="1" Style="{StaticResource MouseLiquidReadoutStyle}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="1">
+                                                            <TextBlock Text="{Binding FlickAngle, Mode=OneWay}" Style="{StaticResource ReadoutTextStyle}" />
+                                                            <TextBlock Text="°"
+                                                                       FontSize="12"
+                                                                       Foreground="{ThemeResource TextSecondaryBrush}"
+                                                                       VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
+                                                <TextBlock Text="Angle snaps to 30-degree steps. Each binding can choose Camera Flick Left or Camera Flick Right."
+                                                           Style="{StaticResource CaptionTextStyle}" FontSize="10.5" />
                                             </StackPanel>
-                                            <Border Grid.Column="1" Style="{StaticResource ReadoutBadgeStyle}" MinWidth="64">
-                                                <TextBlock Text="{Binding FlickCounts, Mode=OneWay}" Style="{StaticResource ReadoutTextStyle}" />
-                                            </Border>
-                                        </Grid>
-                                        <TextBlock Text="Calibrate this value separately for each game. Sensitivity and raw-input settings can make the resulting turn approximate."
-                                                   Style="{StaticResource CaptionTextStyle}" FontSize="11" />
-                                    </StackPanel>
-                                </Border>
+                                        </Border>
 
-                                <Border Style="{StaticResource SubtleCardStyle}">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Text="Direction is per binding" Style="{StaticResource FieldLabelStyle}" />
-                                        <TextBlock Text="The saved legacy Camera Flick action retains its configured default direction. Explicit Left and Right actions are independent."
-                                                   Style="{StaticResource CaptionTextStyle}" FontSize="11" />
+                                        <Border Style="{StaticResource MouseLiquidInsetStyle}">
+                                            <StackPanel Spacing="8">
+                                                <Grid ColumnSpacing="12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="Mouse counts per 360 degrees" Style="{StaticResource FieldLabelStyle}" />
+                                                        <Slider Minimum="1" Maximum="10000" StepFrequency="25" SmallChange="25" LargeChange="100"
+                                                                Value="{Binding FlickCounts, Mode=TwoWay}"
+                                                                ValueChanged="FlickCountsSlider_ValueChanged"
+                                                                AutomationProperties.Name="Mouse counts per 360 degrees" />
+                                                    </StackPanel>
+                                                    <Border Grid.Column="1" Style="{StaticResource MouseLiquidReadoutStyle}" MinWidth="64">
+                                                        <TextBlock Text="{Binding FlickCounts, Mode=OneWay}" Style="{StaticResource ReadoutTextStyle}" />
+                                                    </Border>
+                                                </Grid>
+                                                <TextBlock Text="Calibrate this value separately for each game. Sensitivity and raw-input settings can make the resulting turn approximate."
+                                                           Style="{StaticResource CaptionTextStyle}" FontSize="10.5" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Style="{StaticResource MouseLiquidInsetStyle}">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="Direction is per binding" Style="{StaticResource FieldLabelStyle}" />
+                                                <TextBlock Text="The saved legacy Camera Flick action retains its configured default direction. Explicit Left and Right actions are independent."
+                                                           Style="{StaticResource CaptionTextStyle}" FontSize="10.5" />
+                                            </StackPanel>
+                                        </Border>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                </Border>
-            </StackPanel>
-        </Grid>
-    </ScrollViewer>
+                </Grid>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
 </Page>

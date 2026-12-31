@@ -10,6 +10,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <controls:XamlControlsResources />
                 <ResourceDictionary Source="Themes/Theme.xaml" />
+                <ResourceDictionary Source="Themes/MouseLiquidGlass.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

@@ -1,0 +1,471 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+            <AcrylicBrush x:Key="MouseAcrylicPanelBrush"
+                          TintColor="#FF1A120C"
+                          TintOpacity="0.52"
+                          FallbackColor="#F216100C" />
+            <AcrylicBrush x:Key="MouseAcrylicInsetBrush"
+                          TintColor="#FF211711"
+                          TintOpacity="0.42"
+                          FallbackColor="#F21B140F" />
+            <LinearGradientBrush x:Key="MouseLiquidRimBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FFFF6A00" Offset="0" />
+                <GradientStop Color="#FFFFB347" Offset="0.32" />
+                <GradientStop Color="#FFFFF0C7" Offset="0.58" />
+                <GradientStop Color="#FFFF9A2E" Offset="0.82" />
+                <GradientStop Color="#FFFF6A00" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseLiquidSelectedRimBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FFFF7A1F" Offset="0" />
+                <GradientStop Color="#FFFFC857" Offset="0.36" />
+                <GradientStop Color="#FFFFF4DA" Offset="0.6" />
+                <GradientStop Color="#FFFF9A2E" Offset="0.84" />
+                <GradientStop Color="#FFFF7A1F" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseLiquidRimSubtleBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#66FF9A3D" Offset="0" />
+                <GradientStop Color="#33FFD9A8" Offset="0.5" />
+                <GradientStop Color="#14FFFFFF" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseLiquidRowBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#B3261A12" Offset="0" />
+                <GradientStop Color="#8016110D" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseLiquidRowSelectedBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#D93D1B0C" Offset="0" />
+                <GradientStop Color="#A61E130D" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseLiquidSheenBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#26FFFFFF" Offset="0" />
+                <GradientStop Color="#08FFFFFF" Offset="0.45" />
+                <GradientStop Color="#00FFFFFF" Offset="1" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="MouseLiquidHoverGlowBrush" Color="#33FF8A2E" />
+            <SolidColorBrush x:Key="MouseLiquidTagBrush" Color="#2EFFB36B" />
+            <RadialGradientBrush x:Key="MouseLiquidPanelHaloBrush" MappingMode="RelativeToBoundingBox" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                <GradientStop Color="#73FF7A1F" Offset="0" />
+                <GradientStop Color="#30FF6A00" Offset="0.46" />
+                <GradientStop Color="#00FF6A00" Offset="1" />
+            </RadialGradientBrush>
+            <RadialGradientBrush x:Key="MouseLiquidAmbientGlowBrush" MappingMode="RelativeToBoundingBox" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                <GradientStop Color="#80FF6A00" Offset="0" />
+                <GradientStop Color="#38FF8A2E" Offset="0.5" />
+                <GradientStop Color="#00FF6A00" Offset="1" />
+            </RadialGradientBrush>
+            <RadialGradientBrush x:Key="MouseLiquidAmbientGlowSoftBrush" MappingMode="RelativeToBoundingBox" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                <GradientStop Color="#52FFB347" Offset="0" />
+                <GradientStop Color="#1FFFC36A" Offset="0.5" />
+                <GradientStop Color="#00FFC36A" Offset="1" />
+            </RadialGradientBrush>
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Light">
+            <AcrylicBrush x:Key="MouseAcrylicPanelBrush"
+                          TintColor="#FFFFF9F2"
+                          TintOpacity="0.58"
+                          FallbackColor="#F7FFFBF5" />
+            <AcrylicBrush x:Key="MouseAcrylicInsetBrush"
+                          TintColor="#FFFFF4E8"
+                          TintOpacity="0.46"
+                          FallbackColor="#F2FFF8F0" />
+            <LinearGradientBrush x:Key="MouseLiquidRimBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FFE85D04" Offset="0" />
+                <GradientStop Color="#FFF48C06" Offset="0.32" />
+                <GradientStop Color="#FFFFD166" Offset="0.58" />
+                <GradientStop Color="#FFF48C06" Offset="0.82" />
+                <GradientStop Color="#FFE85D04" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseLiquidSelectedRimBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FFEA580C" Offset="0" />
+                <GradientStop Color="#FFF97316" Offset="0.36" />
+                <GradientStop Color="#FFFFC56B" Offset="0.6" />
+                <GradientStop Color="#FFF97316" Offset="0.84" />
+                <GradientStop Color="#FFEA580C" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseLiquidRimSubtleBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#99F97316" Offset="0" />
+                <GradientStop Color="#66F59E0B" Offset="0.5" />
+                <GradientStop Color="#33F97316" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseLiquidRowBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#D9FFFFFF" Offset="0" />
+                <GradientStop Color="#B3FFF5EA" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseLiquidRowSelectedBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FFFFE3CC" Offset="0" />
+                <GradientStop Color="#FFFFCFA6" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseLiquidSheenBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#66FFFFFF" Offset="0" />
+                <GradientStop Color="#26FFFFFF" Offset="0.45" />
+                <GradientStop Color="#00FFFFFF" Offset="1" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="MouseLiquidHoverGlowBrush" Color="#26FF8A2E" />
+            <SolidColorBrush x:Key="MouseLiquidTagBrush" Color="#26F97316" />
+            <RadialGradientBrush x:Key="MouseLiquidPanelHaloBrush" MappingMode="RelativeToBoundingBox" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                <GradientStop Color="#59FF8A2E" Offset="0" />
+                <GradientStop Color="#26FFB36B" Offset="0.46" />
+                <GradientStop Color="#00FFB36B" Offset="1" />
+            </RadialGradientBrush>
+            <RadialGradientBrush x:Key="MouseLiquidAmbientGlowBrush" MappingMode="RelativeToBoundingBox" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                <GradientStop Color="#59FF8A2E" Offset="0" />
+                <GradientStop Color="#26FFB36B" Offset="0.5" />
+                <GradientStop Color="#00FFB36B" Offset="1" />
+            </RadialGradientBrush>
+            <RadialGradientBrush x:Key="MouseLiquidAmbientGlowSoftBrush" MappingMode="RelativeToBoundingBox" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                <GradientStop Color="#40FFB347" Offset="0" />
+                <GradientStop Color="#1FFFD9A8" Offset="0.5" />
+                <GradientStop Color="#00FFD9A8" Offset="1" />
+            </RadialGradientBrush>
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="HighContrast">
+            <SolidColorBrush x:Key="MouseAcrylicPanelBrush" Color="#FF000000" />
+            <SolidColorBrush x:Key="MouseAcrylicInsetBrush" Color="#FF000000" />
+            <SolidColorBrush x:Key="MouseLiquidRimBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="MouseLiquidSelectedRimBrush" Color="#FFFFFF00" />
+            <SolidColorBrush x:Key="MouseLiquidRimSubtleBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="MouseLiquidRowBrush" Color="#FF000000" />
+            <SolidColorBrush x:Key="MouseLiquidRowSelectedBrush" Color="#FF000000" />
+            <SolidColorBrush x:Key="MouseLiquidSheenBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="MouseLiquidHoverGlowBrush" Color="#33FFFF00" />
+            <SolidColorBrush x:Key="MouseLiquidTagBrush" Color="#FF333333" />
+            <SolidColorBrush x:Key="MouseLiquidPanelHaloBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="MouseLiquidAmbientGlowBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="MouseLiquidAmbientGlowSoftBrush" Color="#00000000" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <Style x:Key="MouseLiquidPanelStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource MouseAcrylicPanelBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource MouseLiquidRimBrush}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="CornerRadius" Value="22" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <Style x:Key="MouseLiquidInsetStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource MouseAcrylicInsetBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource MouseLiquidRimSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="10" />
+    </Style>
+
+    <Style x:Key="MouseLiquidReadoutStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource MouseLiquidTagBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource MouseLiquidRimSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="MinWidth" Value="46" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="MouseLiquidIconBadgeStyle" TargetType="Border">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Background" Value="{ThemeResource MouseLiquidTagBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource MouseLiquidRimSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="MouseLiquidBadgeStyle" TargetType="Border">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="CornerRadius" Value="11" />
+        <Setter Property="Background" Value="{ThemeResource MouseLiquidRowSelectedBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource MouseLiquidSelectedRimBrush}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="MouseLiquidRowRadioStyle" TargetType="RadioButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="52" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver" />
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.92" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.45" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource MouseLiquidRowSelectedBrush}" />
+                                        <Setter Target="Root.BorderBrush" Value="{ThemeResource MouseLiquidSelectedRimBrush}" />
+                                        <Setter Target="SelectionGlow.Opacity" Value="0.55" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border x:Name="Root"
+                                Background="{ThemeResource MouseLiquidRowBrush}"
+                                BorderBrush="{ThemeResource MouseLiquidRimSubtleBrush}"
+                                BorderThickness="1.5"
+                                CornerRadius="14"
+                                Padding="9">
+                            <Grid>
+                                <Border x:Name="SelectionGlow"
+                                        Background="{ThemeResource MouseLiquidHoverGlowBrush}"
+                                        CornerRadius="12"
+                                        Opacity="0"
+                                        IsHitTestVisible="False" />
+                                <ContentPresenter x:Name="ContentPresenter"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  Foreground="{TemplateBinding Foreground}"
+                                                  HorizontalAlignment="Stretch"
+                                                  VerticalAlignment="Center"
+                                                  AutomationProperties.AccessibilityView="Raw" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MouseLiquidCategoryRadioStyle" TargetType="RadioButton">
+        <Setter Property="Background" Value="{ThemeResource MouseAcrylicInsetBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource MouseLiquidRimSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Root"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver" />
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.88" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.42" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource PrimaryButtonBackgroundBrush}" />
+                                        <Setter Target="Root.BorderBrush" Value="{ThemeResource MouseLiquidSelectedRimBrush}" />
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource OnAccentBrush}" />
+                                        <Setter Target="SelectionGlow.Opacity" Value="0.45" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid>
+                            <Border x:Name="HoverOverlay"
+                                    Background="{ThemeResource MouseLiquidHoverGlowBrush}"
+                                    CornerRadius="9"
+                                    Opacity="0"
+                                    IsHitTestVisible="False" />
+                            <Border x:Name="SelectionGlow"
+                                    Background="{ThemeResource MouseLiquidHoverGlowBrush}"
+                                    CornerRadius="9"
+                                    Opacity="0"
+                                    IsHitTestVisible="False" />
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              AutomationProperties.AccessibilityView="Raw" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MouseLiquidActionChipStyle" TargetType="RadioButton">
+        <Setter Property="Background" Value="{ThemeResource MouseLiquidRowBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource MouseLiquidRimSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="MinHeight" Value="50" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Root"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver" />
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.88" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.42" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource MouseLiquidRowSelectedBrush}" />
+                                        <Setter Target="Root.BorderBrush" Value="{ThemeResource MouseLiquidSelectedRimBrush}" />
+                                        <Setter Target="SelectionGlow.Opacity" Value="0.5" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid>
+                            <Border x:Name="HoverOverlay"
+                                    Background="{ThemeResource MouseLiquidHoverGlowBrush}"
+                                    CornerRadius="11"
+                                    Opacity="0"
+                                    IsHitTestVisible="False" />
+                            <Border x:Name="SelectionGlow"
+                                    Background="{ThemeResource MouseLiquidHoverGlowBrush}"
+                                    CornerRadius="11"
+                                    Opacity="0"
+                                    IsHitTestVisible="False" />
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Center"
+                                              AutomationProperties.AccessibilityView="Raw" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MouseLiquidDisclosureToggleStyle" TargetType="ToggleButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="21" />
+        <Setter Property="Padding" Value="16,13" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Root"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver" />
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.9" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.42" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualState x:Name="Checked" />
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid>
+                            <Border x:Name="HoverOverlay"
+                                    Background="{ThemeResource MouseLiquidHoverGlowBrush}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    Opacity="0"
+                                    IsHitTestVisible="False" />
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              AutomationProperties.AccessibilityView="Raw" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>
