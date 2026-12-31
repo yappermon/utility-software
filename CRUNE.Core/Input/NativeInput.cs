@@ -298,6 +298,7 @@ public sealed class InputRemappingService : IInputEngine
         _waitTimer = waitTimer ?? InputWaitTimer.Shared;
     }
 
+    // InputSent and Error handlers must not block, because they can run on the timing thread.
     public event Action<bool>? InputSent;
     public event Action<Exception>? Error;
     public bool IsRunning => _hookThread?.IsAlive == true;
@@ -467,7 +468,7 @@ public sealed class InputRemappingService : IInputEngine
                 failure = failure is null ? new AggregateException(errors) :
                     new AggregateException("The input hook thread failed to stop cleanly.", [failure, .. errors]);
             if (failure is not null && startup.Task.IsCompletedSuccessfully)
-                Error?.Invoke(failure);
+                ReportError(failure);
             completion.TrySetResult(failure);
         }
     }
@@ -609,7 +610,24 @@ public sealed class InputRemappingService : IInputEngine
     {
         Volatile.Write(ref _enabled, 0);
         CancelRapidClicks(clearHeldInputs: true);
-        Error?.Invoke(error);
+        ReportError(error);
+    }
+
+    private void ReportError(Exception error)
+    {
+        var handlers = Error;
+        if (handlers is null)
+            return;
+        foreach (Action<Exception> handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                handler(error);
+            }
+            catch
+            {
+            }
+        }
     }
 
     private static (MouseButtonId? Button, bool Down) GetMouseButton(int message, uint data)
@@ -634,9 +652,16 @@ public sealed class InputRemappingService : IInputEngine
     {
         _ = Task.Run(async () =>
         {
-            var sent = await ExecuteActionAsync(action, config.Current.ClickDelayMs, config.FlickAngleDegrees,
-                config.FlickRight, config.FlickMouseCountsPer360).ConfigureAwait(false);
-            InputSent?.Invoke(sent);
+            try
+            {
+                var sent = await ExecuteActionAsync(action, config.Current.ClickDelayMs, config.FlickAngleDegrees,
+                    config.FlickRight, config.FlickMouseCountsPer360).ConfigureAwait(false);
+                InputSent?.Invoke(sent);
+            }
+            catch (Exception ex)
+            {
+                ReportError(ex);
+            }
         });
     }
 
@@ -686,7 +711,7 @@ public sealed class InputRemappingService : IInputEngine
         }
         catch (Exception ex)
         {
-            Error?.Invoke(ex);
+            ReportError(ex);
         }
         finally
         {

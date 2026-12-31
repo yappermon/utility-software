@@ -340,6 +340,55 @@ public sealed class InputTimingEngineTests
     }
 
     [Fact]
+    public async Task EngineHarnessDisposeIsIdempotent()
+    {
+        using var timer = InputWaitTimer.CreateForMode(InputWaitTimerMode.HighResolution);
+        var harness = new EngineHarness(_ => { }, () => true, timer);
+
+        await harness.DisposeAsync();
+        await harness.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task MultiClickExceptionIsReportedAndThrowingErrorSubscriberIsIsolated()
+    {
+        using var timer = InputWaitTimer.CreateForMode(InputWaitTimerMode.HighResolution);
+        var clicks = 0;
+        var errors = 0;
+        var config = new BindConfig();
+        config.Profiles[0].Bindings[MouseButtonId.Left] = BindAction.DoubleClick;
+        config.Profiles[0].ClickDelayMs = 1;
+        await using var harness = new EngineHarness(
+            _ => { },
+            () =>
+            {
+                if (Interlocked.Increment(ref clicks) == 2)
+                    throw new InvalidOperationException("multi-click send failed.");
+                return true;
+            },
+            timer,
+            config);
+        harness.Service.Error += _ =>
+        {
+            Interlocked.Increment(ref errors);
+            throw new InvalidOperationException("Error subscriber failed.");
+        };
+        harness.Service.Error += _ => Interlocked.Increment(ref errors);
+        try
+        {
+            harness.Mouse(NativeInput.LeftDown);
+            await WaitUntilAsync(() => Volatile.Read(ref errors) >= 2);
+
+            Assert.Equal(2, Volatile.Read(ref clicks));
+            Assert.Equal(2, Volatile.Read(ref errors));
+        }
+        finally
+        {
+            await harness.DisposeAsync();
+        }
+    }
+
+    [Fact]
     public async Task MultiClickUsesConfiguredDelayWithoutRapidClickMapping()
     {
         using var timer = InputWaitTimer.CreateForMode(InputWaitTimerMode.HighResolution);
