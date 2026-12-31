@@ -70,15 +70,20 @@ public sealed class ThemeService : IDisposable
 
     private void UiSettings_ColorValuesChanged(UISettings sender, object args)
     {
-        if (_disposed || _preference != UiTheme.System || _updateQueued)
+        if (_disposed || _updateQueued)
             return;
 
         _updateQueued = true;
         if (!_root.DispatcherQueue.TryEnqueue(() =>
             {
                 _updateQueued = false;
-                if (!_disposed && _preference == UiTheme.System)
+                if (_disposed)
+                    return;
+
+                if (_preference == UiTheme.System)
                     Apply(UiTheme.System);
+                else
+                    EffectiveThemeChanged?.Invoke(EffectiveTheme);
             }))
             _updateQueued = false;
     }

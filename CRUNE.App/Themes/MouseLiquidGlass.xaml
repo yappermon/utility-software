@@ -4,47 +4,31 @@
 
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
-            <AcrylicBrush x:Key="MouseAcrylicPanelBrush"
-                          TintColor="#FF1A120C"
-                          TintOpacity="0.52"
-                          FallbackColor="#F216100C" />
-            <AcrylicBrush x:Key="MouseAcrylicInsetBrush"
-                          TintColor="#FF211711"
-                          TintOpacity="0.42"
-                          FallbackColor="#F21B140F" />
-            <LinearGradientBrush x:Key="MouseLiquidRimBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#FFFF6A00" Offset="0" />
-                <GradientStop Color="#FFFFB347" Offset="0.32" />
-                <GradientStop Color="#FFFFF0C7" Offset="0.58" />
-                <GradientStop Color="#FFFF9A2E" Offset="0.82" />
-                <GradientStop Color="#FFFF6A00" Offset="1" />
+            <SolidColorBrush x:Key="MouseAcrylicPanelBrush" Color="#8C140802" />
+            <SolidColorBrush x:Key="MouseAcrylicInsetBrush" Color="#401E0E05" />
+            <LinearGradientBrush x:Key="MouseLiquidRimBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#66FFF1E6" Offset="0" />
+                <GradientStop Color="#47FF5500" Offset="0.04" />
+                <GradientStop Color="#47FF5500" Offset="1" />
             </LinearGradientBrush>
-            <LinearGradientBrush x:Key="MouseLiquidSelectedRimBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#FFFF7A1F" Offset="0" />
-                <GradientStop Color="#FFFFC857" Offset="0.36" />
-                <GradientStop Color="#FFFFF4DA" Offset="0.6" />
-                <GradientStop Color="#FFFF9A2E" Offset="0.84" />
-                <GradientStop Color="#FFFF7A1F" Offset="1" />
+            <LinearGradientBrush x:Key="MouseLiquidSelectedRimBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#99FFF1E6" Offset="0" />
+                <GradientStop Color="#B3FF5500" Offset="0.04" />
+                <GradientStop Color="#B3FF5500" Offset="1" />
             </LinearGradientBrush>
-            <LinearGradientBrush x:Key="MouseLiquidRimSubtleBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#66FF9A3D" Offset="0" />
-                <GradientStop Color="#33FFD9A8" Offset="0.5" />
-                <GradientStop Color="#14FFFFFF" Offset="1" />
+            <LinearGradientBrush x:Key="MouseLiquidRimSubtleBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#33FFFFFF" Offset="0" />
+                <GradientStop Color="#24FF5500" Offset="0.04" />
+                <GradientStop Color="#24FF5500" Offset="1" />
             </LinearGradientBrush>
-            <LinearGradientBrush x:Key="MouseLiquidRowBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#B3261A12" Offset="0" />
-                <GradientStop Color="#8016110D" Offset="1" />
-            </LinearGradientBrush>
-            <LinearGradientBrush x:Key="MouseLiquidRowSelectedBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#D93D1B0C" Offset="0" />
-                <GradientStop Color="#A61E130D" Offset="1" />
-            </LinearGradientBrush>
+            <SolidColorBrush x:Key="MouseLiquidRowBrush" Color="#14FF6A30" />
+            <SolidColorBrush x:Key="MouseLiquidRowSelectedBrush" Color="#40FF5500" />
             <LinearGradientBrush x:Key="MouseLiquidSheenBrush" StartPoint="0,0" EndPoint="1,1">
                 <GradientStop Color="#26FFFFFF" Offset="0" />
                 <GradientStop Color="#08FFFFFF" Offset="0.45" />
                 <GradientStop Color="#00FFFFFF" Offset="1" />
             </LinearGradientBrush>
-            <SolidColorBrush x:Key="MouseLiquidHoverGlowBrush" Color="#33FF8A2E" />
+            <SolidColorBrush x:Key="MouseLiquidHoverGlowBrush" Color="#33FF5500" />
             <SolidColorBrush x:Key="MouseLiquidTagBrush" Color="#2EFFB36B" />
             <RadialGradientBrush x:Key="MouseLiquidPanelHaloBrush" MappingMode="RelativeToBoundingBox" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
                 <GradientStop Color="#73FF7A1F" Offset="0" />
@@ -53,7 +37,7 @@
             </RadialGradientBrush>
             <RadialGradientBrush x:Key="MouseLiquidAmbientGlowBrush" MappingMode="RelativeToBoundingBox" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
                 <GradientStop Color="#80FF6A00" Offset="0" />
-                <GradientStop Color="#38FF8A2E" Offset="0.5" />
+                <GradientStop Color="#38FF5500" Offset="0.5" />
                 <GradientStop Color="#00FF6A00" Offset="1" />
             </RadialGradientBrush>
             <RadialGradientBrush x:Key="MouseLiquidAmbientGlowSoftBrush" MappingMode="RelativeToBoundingBox" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
@@ -61,35 +45,42 @@
                 <GradientStop Color="#1FFFC36A" Offset="0.5" />
                 <GradientStop Color="#00FFC36A" Offset="1" />
             </RadialGradientBrush>
+            <LinearGradientBrush x:Key="MouseRibbonBrush1" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#00FF6A00" Offset="0" />
+                <GradientStop Color="#CCFF6A00" Offset="0.5" />
+                <GradientStop Color="#00FF6A00" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseRibbonBrush2" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#00FF8A00" Offset="0" />
+                <GradientStop Color="#B3FF8A00" Offset="0.5" />
+                <GradientStop Color="#00FF8A00" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseRibbonBrush3" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#00B82E00" Offset="0" />
+                <GradientStop Color="#CCB82E00" Offset="0.5" />
+                <GradientStop Color="#00B82E00" Offset="1" />
+            </LinearGradientBrush>
+            <x:Double x:Key="MouseBackdropOpacity">1</x:Double>
+            <SolidColorBrush x:Key="MouseNeonBrush" Color="#FFFF6A1F" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
-            <AcrylicBrush x:Key="MouseAcrylicPanelBrush"
-                          TintColor="#FFFFF9F2"
-                          TintOpacity="0.58"
-                          FallbackColor="#F7FFFBF5" />
-            <AcrylicBrush x:Key="MouseAcrylicInsetBrush"
-                          TintColor="#FFFFF4E8"
-                          TintOpacity="0.46"
-                          FallbackColor="#F2FFF8F0" />
-            <LinearGradientBrush x:Key="MouseLiquidRimBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#FFE85D04" Offset="0" />
-                <GradientStop Color="#FFF48C06" Offset="0.32" />
-                <GradientStop Color="#FFFFD166" Offset="0.58" />
-                <GradientStop Color="#FFF48C06" Offset="0.82" />
-                <GradientStop Color="#FFE85D04" Offset="1" />
+            <SolidColorBrush x:Key="MouseAcrylicPanelBrush" Color="#A6FFF9F2" />
+            <SolidColorBrush x:Key="MouseAcrylicInsetBrush" Color="#80FFF4E8" />
+            <LinearGradientBrush x:Key="MouseLiquidRimBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#FFFFFFFF" Offset="0" />
+                <GradientStop Color="#47E85D04" Offset="0.04" />
+                <GradientStop Color="#47E85D04" Offset="1" />
             </LinearGradientBrush>
-            <LinearGradientBrush x:Key="MouseLiquidSelectedRimBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#FFEA580C" Offset="0" />
-                <GradientStop Color="#FFF97316" Offset="0.36" />
-                <GradientStop Color="#FFFFC56B" Offset="0.6" />
-                <GradientStop Color="#FFF97316" Offset="0.84" />
-                <GradientStop Color="#FFEA580C" Offset="1" />
+            <LinearGradientBrush x:Key="MouseLiquidSelectedRimBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#FFFFFFFF" Offset="0" />
+                <GradientStop Color="#CCE85D04" Offset="0.04" />
+                <GradientStop Color="#CCE85D04" Offset="1" />
             </LinearGradientBrush>
-            <LinearGradientBrush x:Key="MouseLiquidRimSubtleBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#99F97316" Offset="0" />
-                <GradientStop Color="#66F59E0B" Offset="0.5" />
-                <GradientStop Color="#33F97316" Offset="1" />
+            <LinearGradientBrush x:Key="MouseLiquidRimSubtleBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#FFFFFFFF" Offset="0" />
+                <GradientStop Color="#33E85D04" Offset="0.04" />
+                <GradientStop Color="#33E85D04" Offset="1" />
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="MouseLiquidRowBrush" StartPoint="0,0" EndPoint="1,1">
                 <GradientStop Color="#D9FFFFFF" Offset="0" />
@@ -104,15 +95,15 @@
                 <GradientStop Color="#26FFFFFF" Offset="0.45" />
                 <GradientStop Color="#00FFFFFF" Offset="1" />
             </LinearGradientBrush>
-            <SolidColorBrush x:Key="MouseLiquidHoverGlowBrush" Color="#26FF8A2E" />
+            <SolidColorBrush x:Key="MouseLiquidHoverGlowBrush" Color="#26FF5500" />
             <SolidColorBrush x:Key="MouseLiquidTagBrush" Color="#26F97316" />
             <RadialGradientBrush x:Key="MouseLiquidPanelHaloBrush" MappingMode="RelativeToBoundingBox" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-                <GradientStop Color="#59FF8A2E" Offset="0" />
+                <GradientStop Color="#59FF5500" Offset="0" />
                 <GradientStop Color="#26FFB36B" Offset="0.46" />
                 <GradientStop Color="#00FFB36B" Offset="1" />
             </RadialGradientBrush>
             <RadialGradientBrush x:Key="MouseLiquidAmbientGlowBrush" MappingMode="RelativeToBoundingBox" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-                <GradientStop Color="#59FF8A2E" Offset="0" />
+                <GradientStop Color="#59FF5500" Offset="0" />
                 <GradientStop Color="#26FFB36B" Offset="0.5" />
                 <GradientStop Color="#00FFB36B" Offset="1" />
             </RadialGradientBrush>
@@ -121,6 +112,23 @@
                 <GradientStop Color="#1FFFD9A8" Offset="0.5" />
                 <GradientStop Color="#00FFD9A8" Offset="1" />
             </RadialGradientBrush>
+            <LinearGradientBrush x:Key="MouseRibbonBrush1" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#00FF6A00" Offset="0" />
+                <GradientStop Color="#80FF6A00" Offset="0.5" />
+                <GradientStop Color="#00FF6A00" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseRibbonBrush2" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#00FF8A00" Offset="0" />
+                <GradientStop Color="#66FF8A00" Offset="0.5" />
+                <GradientStop Color="#00FF8A00" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="MouseRibbonBrush3" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#00B82E00" Offset="0" />
+                <GradientStop Color="#59B82E00" Offset="0.5" />
+                <GradientStop Color="#00B82E00" Offset="1" />
+            </LinearGradientBrush>
+            <x:Double x:Key="MouseBackdropOpacity">0.55</x:Double>
+            <SolidColorBrush x:Key="MouseNeonBrush" Color="#FFC2410C" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="HighContrast">
@@ -137,13 +145,18 @@
             <SolidColorBrush x:Key="MouseLiquidPanelHaloBrush" Color="#00000000" />
             <SolidColorBrush x:Key="MouseLiquidAmbientGlowBrush" Color="#00000000" />
             <SolidColorBrush x:Key="MouseLiquidAmbientGlowSoftBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="MouseRibbonBrush1" Color="#00000000" />
+            <SolidColorBrush x:Key="MouseRibbonBrush2" Color="#00000000" />
+            <SolidColorBrush x:Key="MouseRibbonBrush3" Color="#00000000" />
+            <x:Double x:Key="MouseBackdropOpacity">0</x:Double>
+            <SolidColorBrush x:Key="MouseNeonBrush" Color="#FFFFFF00" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
     <Style x:Key="MouseLiquidPanelStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource MouseAcrylicPanelBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource MouseLiquidRimBrush}" />
-        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="22" />
         <Setter Property="Padding" Value="16" />
     </Style>
@@ -183,7 +196,7 @@
         <Setter Property="CornerRadius" Value="11" />
         <Setter Property="Background" Value="{ThemeResource MouseLiquidRowSelectedBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource MouseLiquidSelectedRimBrush}" />
-        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
@@ -222,7 +235,7 @@
                                     <VisualState.Setters>
                                         <Setter Target="Root.Background" Value="{ThemeResource MouseLiquidRowSelectedBrush}" />
                                         <Setter Target="Root.BorderBrush" Value="{ThemeResource MouseLiquidSelectedRimBrush}" />
-                                        <Setter Target="SelectionGlow.Opacity" Value="0.55" />
+                                        <Setter Target="SelectionGlow.Opacity" Value="0" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Unchecked" />
@@ -232,9 +245,8 @@
                         <Border x:Name="Root"
                                 Background="{ThemeResource MouseLiquidRowBrush}"
                                 BorderBrush="{ThemeResource MouseLiquidRimSubtleBrush}"
-                                BorderThickness="1.5"
-                                CornerRadius="14"
-                                Padding="9">
+                                BorderThickness="1"
+                                CornerRadius="14">
                             <Grid>
                                 <Border x:Name="SelectionGlow"
                                         Background="{ThemeResource MouseLiquidHoverGlowBrush}"
@@ -278,8 +290,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}"
-                            Padding="{TemplateBinding Padding}">
+                            CornerRadius="{TemplateBinding CornerRadius}">
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualState x:Name="Normal" />
@@ -301,7 +312,7 @@
                                         <Setter Target="Root.Background" Value="{ThemeResource PrimaryButtonBackgroundBrush}" />
                                         <Setter Target="Root.BorderBrush" Value="{ThemeResource MouseLiquidSelectedRimBrush}" />
                                         <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource OnAccentBrush}" />
-                                        <Setter Target="SelectionGlow.Opacity" Value="0.45" />
+                                        <Setter Target="SelectionGlow.Opacity" Value="0" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Unchecked" />
@@ -319,7 +330,7 @@
                                     CornerRadius="9"
                                     Opacity="0"
                                     IsHitTestVisible="False" />
-                            <ContentPresenter x:Name="ContentPresenter"
+                            <ContentPresenter x:Name="ContentPresenter" Margin="{TemplateBinding Padding}"
                                               Content="{TemplateBinding Content}"
                                               ContentTemplate="{TemplateBinding ContentTemplate}"
                                               Foreground="{TemplateBinding Foreground}"
@@ -352,8 +363,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}"
-                            Padding="{TemplateBinding Padding}">
+                            CornerRadius="{TemplateBinding CornerRadius}">
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualState x:Name="Normal" />
@@ -374,7 +384,7 @@
                                     <VisualState.Setters>
                                         <Setter Target="Root.Background" Value="{ThemeResource MouseLiquidRowSelectedBrush}" />
                                         <Setter Target="Root.BorderBrush" Value="{ThemeResource MouseLiquidSelectedRimBrush}" />
-                                        <Setter Target="SelectionGlow.Opacity" Value="0.5" />
+                                        <Setter Target="SelectionGlow.Opacity" Value="0" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Unchecked" />
@@ -392,7 +402,7 @@
                                     CornerRadius="11"
                                     Opacity="0"
                                     IsHitTestVisible="False" />
-                            <ContentPresenter x:Name="ContentPresenter"
+                            <ContentPresenter x:Name="ContentPresenter" Margin="{TemplateBinding Padding}"
                                               Content="{TemplateBinding Content}"
                                               ContentTemplate="{TemplateBinding ContentTemplate}"
                                               Foreground="{TemplateBinding Foreground}"

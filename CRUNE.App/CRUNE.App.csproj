@@ -20,8 +20,11 @@
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="Assets\glass-backdrop.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\logo.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\logo.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\crune-wordmark-white.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\crune-wordmark-dark.png" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.250907003" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" PrivateAssets="all" />
     <ProjectReference Include="..\CRUNE.Core\CRUNE.Core.csproj" />

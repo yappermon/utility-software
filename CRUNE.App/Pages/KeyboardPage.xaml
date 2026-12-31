@@ -8,6 +8,8 @@
     KeyDown="Page_KeyDown"
     Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <!-- Full-width host: prevents ScrollContentPresenter from offsetting MaxWidth content by its smaller desired width. -->
+        <Grid>
         <Grid x:Name="KeyboardRoot"
               Margin="32,24,32,32"
               MaxWidth="1040"
@@ -181,6 +183,7 @@
                     </StackPanel>
                 </Border>
             </StackPanel>
+        </Grid>
         </Grid>
     </ScrollViewer>
 </Page>

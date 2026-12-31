@@ -34,7 +34,7 @@
                     <TextBlock Text="{Binding Tag}"
                                FontSize="9.5"
                                FontWeight="SemiBold"
-                               Foreground="{ThemeResource AccentBrush}" />
+                               Foreground="{ThemeResource MouseNeonBrush}" />
                 </Border>
                 <TextBlock Grid.Row="1"
                            Grid.Column="0"
@@ -73,7 +73,7 @@
                                Text="S1"
                                FontSize="12"
                                FontWeight="SemiBold"
-                               Foreground="{ThemeResource AccentBrush}"
+                               Foreground="{ThemeResource MouseNeonBrush}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center" />
                 </Border>
@@ -96,7 +96,7 @@
                                    Text="Default"
                                    FontSize="11.5"
                                    FontWeight="SemiBold"
-                                   Foreground="{ThemeResource AccentBrush}"
+                                   Foreground="{ThemeResource MouseNeonBrush}"
                                    TextTrimming="CharacterEllipsis"
                                    TextWrapping="NoWrap" />
                         <TextBlock x:Name="ActionMetaText"
@@ -117,12 +117,12 @@
                     <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                         <Ellipse Width="6"
                                  Height="6"
-                                 Fill="{ThemeResource AccentBrush}"
+                                 Fill="{ThemeResource MouseNeonBrush}"
                                  VerticalAlignment="Center" />
                         <TextBlock Text="Live"
                                    FontSize="10.5"
                                    FontWeight="SemiBold"
-                                   Foreground="{ThemeResource AccentBrush}" />
+                                   Foreground="{ThemeResource MouseNeonBrush}" />
                     </StackPanel>
                 </Border>
             </Grid>

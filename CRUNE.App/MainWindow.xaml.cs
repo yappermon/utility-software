@@ -11,8 +11,10 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics;
 using Windows.UI;
+using Windows.UI.ViewManagement;
 
 namespace CRUNE.App;
 
@@ -20,11 +22,16 @@ public sealed partial class MainWindow : Window
 {
     private const double ExpandedSidebarWidth = 228;
     private const double CollapsedSidebarWidth = 64;
+    private const string WordmarkLightSource = "ms-appx:///Assets/crune-wordmark-white.png";
+    private const string WordmarkDarkSource = "ms-appx:///Assets/crune-wordmark-dark.png";
 
     private readonly IInputEngine _input = new InputRemappingService();
     private readonly MainViewModel _viewModel;
     private readonly ThemeService _themeService;
     private readonly WindowController _windowController;
+    private readonly AccessibilitySettings _accessibilitySettings = new();
+    private string? _wordmarkSource;
+    private bool _highContrastSubscribed;
     private readonly (RadioButton Button, TextBlock Label, Grid Content)[] _navItems;
     private NavigationSection _currentSection = NavigationSection.Overview;
     private bool _sidebarExpanded = true;
@@ -48,6 +55,8 @@ public sealed partial class MainWindow : Window
         _viewModel = new MainViewModel(_input);
         _themeService = new ThemeService(RootLayout, _viewModel.ThemePreference);
         _themeService.EffectiveThemeChanged += OnEffectiveThemeChanged;
+        TrySubscribeHighContrast();
+        UpdateWordmark(_themeService.EffectiveTheme);
         _viewModel.ThemePreferenceChanged += OnThemePreferenceChanged;
         _viewModel.NavigationRequested += OnNavigationRequested;
         _viewModel.ToggleRemapRequested += ToggleEnabled;
@@ -124,7 +133,56 @@ public sealed partial class MainWindow : Window
 
     private void OnThemePreferenceChanged(UiTheme preference) => _themeService.Apply(preference);
 
-    private void OnEffectiveThemeChanged(ElementTheme theme) => ApplyTitleBarColors(theme);
+    private void OnEffectiveThemeChanged(ElementTheme theme)
+    {
+        ApplyTitleBarColors(theme);
+        UpdateWordmark(theme);
+    }
+
+    private void TrySubscribeHighContrast()
+    {
+        try
+        {
+            _accessibilitySettings.HighContrastChanged += AccessibilitySettings_HighContrastChanged;
+            _highContrastSubscribed = true;
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException)
+        {
+            // The event can be unavailable in unpackaged sessions; ThemeService still refreshes
+            // the wordmark when Windows color values change.
+        }
+    }
+
+    private bool IsHighContrast()
+    {
+        try
+        {
+            return _accessibilitySettings.HighContrast;
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private void AccessibilitySettings_HighContrastChanged(AccessibilitySettings sender, object args) =>
+        DispatcherQueue.TryEnqueue(() => UpdateWordmark(_themeService.EffectiveTheme));
+
+    private void UpdateWordmark(ElementTheme theme)
+    {
+        var highContrast = IsHighContrast();
+        WordmarkImage.Visibility = highContrast ? Visibility.Collapsed : Visibility.Visible;
+        WordmarkText.Visibility = highContrast ? Visibility.Visible : Visibility.Collapsed;
+        if (highContrast)
+            return;
+
+        var source = theme == ElementTheme.Light ? WordmarkDarkSource : WordmarkLightSource;
+        if (string.Equals(_wordmarkSource, source, StringComparison.Ordinal))
+            return;
+
+        WordmarkImage.Source = new BitmapImage(new Uri(source));
+        _wordmarkSource = source;
+    }
 
     private void OnNavigationRequested(string destination)
     {
@@ -297,6 +355,16 @@ public sealed partial class MainWindow : Window
             _viewModel.NavigationRequested -= OnNavigationRequested;
             _viewModel.ToggleRemapRequested -= ToggleEnabled;
             _themeService.EffectiveThemeChanged -= OnEffectiveThemeChanged;
+            if (_highContrastSubscribed)
+            {
+                try
+                {
+                    _accessibilitySettings.HighContrastChanged -= AccessibilitySettings_HighContrastChanged;
+                }
+                catch (Exception ex) when (ex is COMException or InvalidOperationException)
+                {
+                }
+            }
             _themeService.Dispose();
         }
         catch (Exception ex) { errors.Add(ex); }

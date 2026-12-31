@@ -5,6 +5,8 @@
     NavigationCacheMode="Required"
     Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <!-- Full-width host: prevents ScrollContentPresenter from offsetting MaxWidth content by its smaller desired width. -->
+        <Grid>
         <Grid x:Name="OverviewRoot"
               Margin="32,24,32,32"
               MaxWidth="1040"
@@ -378,6 +380,7 @@
                     </Grid>
                 </StackPanel>
             </StackPanel>
+        </Grid>
         </Grid>
     </ScrollViewer>
 </Page>
